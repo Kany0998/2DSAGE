@@ -136,10 +136,16 @@ bool Registry::EntityBelongsToGroup(Entity entity, const std::string& group) con
 
 std::vector<Entity> Registry::GetEntitiesByGroup(const std::string& group)
 {
-	auto& setOfEntities = entitiesPerGroup.at(group);
+
 	std::vector<Entity> result;
-	result.reserve(setOfEntities.size());
-	for (entt::entity handle : setOfEntities)
+	auto groupEntities = entitiesPerGroup.find(group);
+	if (groupEntities == entitiesPerGroup.end()) {
+		return result;
+	}
+
+	result.reserve(groupEntities->second.size());
+
+	for (entt::entity handle : groupEntities->second)
 	{
 		result.emplace_back(handle, this);
 	}
