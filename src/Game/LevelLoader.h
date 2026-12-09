@@ -30,6 +30,14 @@ class LevelLoader
             SDL_Renderer* renderer,
             int levelNumber
         );
+
+        static Entity CreateEntityFromTable(
+            const sol::table& entity,
+            const std::unique_ptr<Registry>& registry,
+            const TileMap& tileMap,
+            const ItemDatabase& itemDatabase, 
+            const LootDatabase& lootDatabase
+        );
 };
 
 #endif
