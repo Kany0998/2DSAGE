@@ -51,7 +51,7 @@ class RenderEditorGUISystem {
 			if (editorState.hoveredCol != -1) {
 				const int x = editorState.hoveredCol * tileWorldSize - camera.x;
 				const int y = editorState.hoveredRow * tileWorldSize - camera.y;
-				ImGui::Text("Cell (%d, %d)  id %d", editorState.hoveredCol, editorState.hoveredRow, tileMap.tileAt(editorState.hoveredCol, editorState.hoveredRow));
+				ImGui::Text("Cell (%d, %d)  id %d", editorState.hoveredCol, editorState.hoveredRow, tileMap.RuleTileAt(editorState.hoveredCol, editorState.hoveredRow));
 				//Only draw a visbale range 
 				drawList->AddRect(ImVec2(x, y), ImVec2(x + tileWorldSize, y + tileWorldSize), boundryColor, 0.0f, 0, 2.0f);
 			}
@@ -63,6 +63,63 @@ class RenderEditorGUISystem {
 
 			ImGui::End();
 
+
+			ImGui::Begin("Layers");
+
+			for (int layer = tileMap.LayerCount() - 1; layer >= 0; --layer) {
+				ImGui::PushID(layer);
+				const auto& options = tileMap.TileLayer(layer);
+
+				if (ImGui::Selectable(options.name.c_str(), layer == editorState.activeLayer, 0, ImVec2(120.0f, 0.0f))) {
+					editorState.activeLayer = layer;
+				}
+
+				bool visible = options.visible;
+				bool above = options.aboveEntities;
+				bool visual = !options.affectsTheRules;
+
+				bool changed = false;
+				ImGui::SameLine();
+				changed |= ImGui::Checkbox("visible", &visible);
+				ImGui::SameLine();
+				changed |= ImGui::Checkbox("above", &above);
+				ImGui::SameLine();
+				changed |= ImGui::Checkbox("visual", &visual);
+
+				if (changed) {
+					editorState.flagRequest.requested = true;
+					editorState.flagRequest.layer = layer;
+					editorState.flagRequest.visible = visible;
+					editorState.flagRequest.above = above;
+					editorState.flagRequest.rules = !visual;
+				}
+
+				ImGui::PopID();
+			}
+			ImGui::Separator();
+			ImGui::InputText("Name", editorState.newLayerName, sizeof(editorState.newLayerName));
+			if (ImGui::Button("Add")) { editorState.addLayerRequest = true; }
+			ImGui::SameLine();
+			if (ImGui::Button("Add Bellow")) { editorState.addLayerBellowRequest = true; }
+			ImGui::SameLine();
+			if (ImGui::Button("Remove")) {
+				ImGui::OpenPopup("Remove layer?");
+			}
+			if (ImGui::BeginPopupModal("Remove layer?", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+				ImGui::Text("Remove layer '%s'? This can't be undone.",
+					tileMap.TileLayer(editorState.activeLayer).name.c_str());
+				if (ImGui::Button("Remove")) {
+					editorState.removeLayerRequest = true;
+					ImGui::CloseCurrentPopup();
+				}
+				ImGui::SameLine();
+				if (ImGui::Button("Cancel")) {
+					ImGui::CloseCurrentPopup();
+				}
+				ImGui::EndPopup();
+			}
+
+			ImGui::End();
 
 			ImGui::Begin("Palette", nullptr, ImGuiWindowFlags_AlwaysAutoResize);
 
@@ -114,8 +171,18 @@ class RenderEditorGUISystem {
 			if (ImGui::RadioButton("Pick", editorState.tool == EditorTool::Pick)) {
 				editorState.tool = EditorTool::Pick;
 			}
+			ImGui::SameLine();
+
+			if (ImGui::RadioButton("Erase", editorState.tool == EditorTool::Erase)) {
+				editorState.tool = EditorTool::Erase;
+			}
+			ImGui::SameLine();
+
+			if (ImGui::RadioButton("EraseFill", editorState.tool == EditorTool::EraseFill)) {
+				editorState.tool = EditorTool::EraseFill;
+			}
 			
-			if (editorState.tool == EditorTool::Fill) {
+			if (editorState.tool == EditorTool::Fill || editorState.tool == EditorTool::EraseFill) {
 				ImGui::Separator();
 				ImGui::InputInt("Fill limit", &editorState.fillLimit);
 				if (editorState.fillLimit < 1) {
@@ -183,7 +250,6 @@ class RenderEditorGUISystem {
 			}
 			ImGui::EndChild();
 			ImGui::End();
-
 
 			return;
 		}

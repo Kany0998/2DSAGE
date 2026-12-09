@@ -10,7 +10,9 @@
 enum class EditorTool {
 	Paint,
 	Fill,
-	Pick
+	Pick,
+	Erase,
+	EraseFill
 };
 
 struct EditorState {
@@ -25,6 +27,19 @@ struct EditorState {
 	int resizeCols = 0;
 	int resizeRows = 0;
 	bool resizeRequested = false;
+
+	int activeLayer = 0;
+	char newLayerName[32] = "";
+	bool addLayerRequest = false;
+	bool addLayerBellowRequest = false;
+	bool removeLayerRequest = false;
+	struct {
+		bool requested = false;
+		int layer = 0;
+		bool above = false;
+		bool rules = true;
+		bool visible = true;
+	} flagRequest;
 
 	std::vector<std::unique_ptr<EditorCommand>> undoStack;
 	std::vector<std::unique_ptr<EditorCommand>> redoStack;

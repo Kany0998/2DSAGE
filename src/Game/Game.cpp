@@ -498,8 +498,9 @@ void Game::Render()
 	//In debug mode the map and sprite rendering is timed and averaged over a batch of frames -
 	//the measurement behind the tilemap refactor. frame rate follows V-sync, so the work itself is timed
 	const Uint64 renderStart = isDebug ? SDL_GetPerformanceCounter() : 0;
-	renderTileMapSystem->Update(renderer, assetStore, camera, tileMap);
+	renderTileMapSystem->Update(renderer, assetStore, camera, tileMap, false);
 	renderSystem->Update(*registry, renderer, assetStore, camera);
+	renderTileMapSystem->Update(renderer, assetStore, camera, tileMap, true);
 
 	if (isDebug) {
 		const Uint64 renderEnd = SDL_GetPerformanceCounter();

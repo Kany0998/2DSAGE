@@ -6,6 +6,7 @@
 #include "../Logger/Logger.h"
 #include <SDL.h>
 #include <algorithm>
+#include <memory>
 
 class RenderTileMapSystem {
 
@@ -15,7 +16,7 @@ class RenderTileMapSystem {
 
 		//Draws the map straight from the TileMap grid - only the tiles the camera can see
 		void Update(SDL_Renderer* renderer, const std::unique_ptr<AssetStore>& assetStore,
-			const SDL_Rect& camera, const TileMap& tileMap) {
+			const SDL_Rect& camera, const TileMap& tileMap, bool aboveEntities) {
 			
 			static bool warned = false;
 			SDL_Texture* texture = assetStore->GetTexture(tileMap.TextureAssetId());
@@ -43,27 +44,39 @@ class RenderTileMapSystem {
 				return;
 			}
 
-			for (int row = firstRow; row <= lastRow; row++) {
-				for (int col = firstCol; col <= lastCol; col++) {
-					const int id = tileMap.tileAt(col, row);
+			for (int layer = 0; layer < tileMap.LayerCount(); ++layer) {
+				const auto& options = tileMap.TileLayer(layer);
+				if (options.aboveEntities != aboveEntities || !options.visible) {
+					continue;
+				}
+				const auto& ids = options.ids;
 
-					//Where this tile sits in the tileset image
-					SDL_Rect srcRect = { 
-						(id % tilesPerRow) * tileSize,
-						(id / tilesPerRow) * tileSize,
-						tileSize,
-						tileSize 
-					};
+				for (int row = firstRow; row <= lastRow; row++) {
+					for (int col = firstCol; col <= lastCol; col++) {
+						const int id = ids[tileMap.Index(col, row)];
 
-					//Where it goes on screen
-					SDL_Rect dstRect = { 
-						static_cast<int>(col * tileWorldSize - camera.x),
-						static_cast<int>(row * tileWorldSize - camera.y),
-						static_cast<int>(tileWorldSize),
-						static_cast<int>(tileWorldSize)
-					};
+						if (id == TileMap::emptyTile) {
+							continue;
+						}
 
-					SDL_RenderCopy(renderer, texture, &srcRect, &dstRect);
+						//Where this tile sits in the tileset image
+						SDL_Rect srcRect = {
+							(id % tilesPerRow) * tileSize,
+							(id / tilesPerRow) * tileSize,
+							tileSize,
+							tileSize
+						};
+
+						//Where it goes on screen
+						SDL_Rect dstRect = {
+							static_cast<int>(col * tileWorldSize - camera.x),
+							static_cast<int>(row * tileWorldSize - camera.y),
+							static_cast<int>(tileWorldSize),
+							static_cast<int>(tileWorldSize)
+						};
+
+						SDL_RenderCopy(renderer, texture, &srcRect, &dstRect);
+					}
 				}
 			}
 		}

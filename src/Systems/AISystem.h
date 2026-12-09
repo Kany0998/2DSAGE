@@ -414,7 +414,7 @@ class AISystem
 								const int cellCol = tileMap.IndexToCol(cellIndex);
 								const int cellRow = tileMap.IndexToRow(cellIndex);
 								message += " (" + std::to_string(cellCol) + "," + std::to_string(cellRow) + ")"
-									+ " id=" + std::to_string(tileMap.tileAt(cellCol, cellRow))
+									+ " id=" + std::to_string(tileMap.RuleTileAt(cellCol, cellRow))
 									+ " m=" + std::to_string(tileMap.SpeedMultiplierAt(cellCol, cellRow));
 							}
 

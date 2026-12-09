@@ -167,7 +167,7 @@ class RenderGUISystem
 					static int projectileRate = 10;
 					static int projectileDuration = 10;
 					static int projectileDamage = 10;
-					const char* sprites[] = { "tank-texture", "truck-texture", "chopper-texture" };
+					const char* sprites[] = { "desert-goblin-texture", "taiga-goblin-texture", "sawanna-goblin-texture" };
 					static int selectedSpriteIndex = 0;
 
 					//sprite selection
@@ -222,8 +222,8 @@ class RenderGUISystem
 						enemy.Group("enemies");
 						enemy.AddComponent<TransformComponent>(glm::vec2(positionX, positionY), glm::vec2(scaleX, scaleY), glm::degrees(rotate));
 						enemy.AddComponent<RigidBodyComponent>(glm::vec2(velocityX, velocityY));
-						enemy.AddComponent<SpriteComponent>(sprites[selectedSpriteIndex], 32, 32, 3);
-						enemy.AddComponent<BoxColliderComponent>(32, 32);
+						enemy.AddComponent<SpriteComponent>(sprites[selectedSpriteIndex], 16, 16, 3);
+						enemy.AddComponent<BoxColliderComponent>(16, 16);
 						double projectileVelX = cos(projectileAngle) * projectileSpeed;
 						double projectileVelY = sin(projectileAngle) * projectileSpeed;
 						enemy.AddComponent<ProjectileEmitterComponent>(glm::vec2(projectileVelX, projectileVelY), projectileRate * 1000, projectileDuration * 1000, projectileDamage, false);
@@ -253,7 +253,7 @@ class RenderGUISystem
 
 					int col = tilemap.colAt(worldX);
 					int row = tilemap.rowAt(worldY);
-					int tileId = tilemap.tileAt(col, row);
+					int tileId = tilemap.RuleTileAt(col, row);
 
 					bool isBlockedGround = tilemap.isBlocked(col, row, MovementType_Ground);
 					bool isBlockedFlying = tilemap.isBlocked(col, row, MovementType_Flying);

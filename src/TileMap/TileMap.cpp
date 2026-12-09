@@ -29,23 +29,33 @@ bool TileMap::isInside(int col, int row) const{
 
 
 
-int TileMap::tileAt(int col, int row) const{
+int TileMap::tileAt(int layer, int col, int row) const{
 	if(!isInside(col, row)){
-		return -1;
+		return emptyTile;
 	}
-	return tileIds[Index(col, row)];
+
+	if (layer < 0 || layer >= LayerCount()) {
+		return emptyTile;
+	}
+
+	return layers[layer].ids[Index(col, row)];
 }
 
-void TileMap::SetTile(int col, int row, int tileId) {
+void TileMap::SetTile(int layer, int col, int row, int tileId) {
 	if (!isInside(col, row)){
 		return;
 	}
 
-	if (tileId < 0 || tileId >= tileIdCount) {
+	if (layer < 0 || layer >= LayerCount()) {
 		return;
 	}
 
-	tileIds[Index(col, row)] = tileId;
+	if (tileId < emptyTile || tileId >= tileIdCount) {
+		return;
+	}
+
+	layers[layer].ids[Index(col, row)] = static_cast<std::int16_t>(tileId);
+	RecomputeRuleCell(col, row);
 }
 
 double TileMap::SpeedMultiplierAt(int col, int row) const {
@@ -53,7 +63,12 @@ double TileMap::SpeedMultiplierAt(int col, int row) const {
 	if (!isInside(col, row)){
 		return 1;
 	}
-	int tileId = tileIds[Index(col, row)];
+	int tileId = RuleTileAt(col, row);
+
+	if (tileId == emptyTile) {
+		return 1;
+	}
+
 	return speedMultipliers[tileId];
 }
 
@@ -72,7 +87,13 @@ double TileMap::FrictionAt(int col, int row) const{
 	{
 		return 1;
 	}
-	int tileId = tileIds[Index(col, row)];
+
+	int tileId = RuleTileAt(col, row);
+
+	if (tileId == emptyTile) {
+		return 1;
+	}
+
 	return frictions[tileId];
 }
 
@@ -82,7 +103,12 @@ double TileMap::AccelerationAt(int col, int row) const{
 	{
 		return 0.0;
 	}
-	int tileId = tileIds[Index(col, row)];
+	int tileId = RuleTileAt(col, row);
+
+	if (tileId == emptyTile) {
+		return 0.0;
+	}
+
 	return accelerations[tileId];
 }
 
@@ -92,7 +118,12 @@ const std::string& TileMap::StepSoundAt(int col, int row) const {
 	{
 		return empty;
 	}
-	int tileId = tileIds[Index(col, row)];
+	int tileId = RuleTileAt(col, row);
+
+	if (tileId == emptyTile) {
+		return empty;
+	}
+
 	return stepSounds[tileId];
 }
 
@@ -177,7 +208,11 @@ bool TileMap::isBlocked(int col, int row, int movementType) const{
 		return true;
 	}
 
-	int tileId = tileAt(col, row);
+	int tileId = RuleTileAt(col, row);
+
+	if (tileId == emptyTile) {
+		return false;
+	}
 
 	if(tileId < 0 || tileId >= tileIdCount){
 		return true;
@@ -204,6 +239,13 @@ std::string TileMap::StepSoundAtWorld(double worldX, double worldY) const {
 	return StepSoundAt(col, row);
 }
 
+
+
+struct ParsedLayer {
+	TileLayerOptions options;
+	std::vector<std::vector<int>> rows;
+};
+
 void TileMap::load(const std::string& filePath, int mapTileSize, double mapTileScale){
 	
 	tileSize = mapTileSize;
@@ -224,7 +266,7 @@ void TileMap::load(const std::string& filePath, int mapTileSize, double mapTileS
 	}
 
 
-	std::vector<std::vector<int>> parsed;		//one inner vector per map row (tileEditorChange)
+	std::vector<ParsedLayer> parsedLayers;
 	std::string line;
 	int lineNumber = 0;
 
@@ -238,6 +280,46 @@ void TileMap::load(const std::string& filePath, int mapTileSize, double mapTileS
 			continue;							//trailing newline at the end of the file
 		}
 
+		if (line.starts_with("layer")) {
+			if (static_cast<int>(parsedLayers.size()) == maxLayers) {
+				Logger::Err(filePath + " line " + std::to_string(lineNumber) + ": more than "+std::to_string(maxLayers)+ " layers");
+				return;
+			}
+
+			ParsedLayer layer;
+			std::stringstream words(line);
+			std::string keyword = "layer";
+			words >> keyword;
+			words >> layer.options.name;
+
+			if (layer.options.name.empty()) {
+				layer.options.name = "layer" + std::to_string(parsedLayers.size());
+			}
+
+			std::string flag;
+			while (words >> flag) {
+				if (flag == "above") {
+					layer.options.aboveEntities = true;
+				}
+				else if (flag == "visual") {
+					layer.options.affectsTheRules = false;
+				}
+				else {
+					Logger::Warn(filePath + " line " + std::to_string(lineNumber) + ": unknown layer flag '" + flag + "'");
+				}
+			}
+
+			parsedLayers.push_back(std::move(layer));
+			continue;
+		}
+
+		if (parsedLayers.empty()) {
+			ParsedLayer ground;
+			ground.options.name = "ground";
+			parsedLayers.push_back(std::move(ground));
+		}
+
+
 		std::vector<int> values;
 		std::stringstream lineStream(line);
 		std::string token;
@@ -246,9 +328,9 @@ void TileMap::load(const std::string& filePath, int mapTileSize, double mapTileS
 			while (std::getline(lineStream, token, ',')) {		// third argument = stop at ',' instead of '\n'
 				const int tileId = std::stoi(token);
 
-				if (tileId < 0 || tileId >= tileIdCount) {
+				if (tileId < emptyTile || tileId >= tileIdCount) {
 					Logger::Err(filePath + " line " + std::to_string(lineNumber) + ": tile id " + std::to_string(tileId)
-						+ " is out of range 0-" + std::to_string(tileIdCount - 1));
+						+ " is out of range "+std::to_string(emptyTile)+" to " + std::to_string(tileIdCount - 1));
 					return;
 				}
 				values.push_back(tileId);
@@ -260,21 +342,35 @@ void TileMap::load(const std::string& filePath, int mapTileSize, double mapTileS
 			return;
 		}
 
-		if (!parsed.empty() && values.size() != parsed[0].size()) {
-			Logger::Err(filePath + " line" + std::to_string(lineNumber) + ": " + std::to_string(values.size()) + " tiles, expected: " + std::to_string(parsed[0].size()));
+		const auto& firstLayerRows = parsedLayers[0].rows;
+		if (!firstLayerRows.empty() && values.size() != firstLayerRows[0].size()) {
+			Logger::Err(filePath + " line" + std::to_string(lineNumber) + ": " + std::to_string(values.size()) + " tiles, expected: " 
+				+ std::to_string(firstLayerRows[0].size())+ " in layer: " + parsedLayers.back().options.name);
 			return;
 		}
+		parsedLayers.back().rows.push_back(std::move(values));
 
-		parsed.push_back(values);
 	}
 
-	if (parsed.empty()) {
+	if (parsedLayers.empty()) {
 		Logger::Err("Map file is empty: " + filePath);
 		return;
 	}
 
-	const int parsedRows = static_cast<int>(parsed.size());
-	const int parsedCols = static_cast<int>(parsed[0].size());
+	if (parsedLayers[0].rows.empty()) {
+		Logger::Err("layer: " +parsedLayers[0].options.name + " has no rows in file: " + filePath);
+		return;
+	}
+
+	const int parsedRows = static_cast<int>(parsedLayers[0].rows.size());
+	const int parsedCols = static_cast<int>(parsedLayers[0].rows[0].size());
+
+	for (const auto& parsed : parsedLayers) {
+		if (static_cast<int>(parsed.rows.size()) != parsedRows) {
+			Logger::Err(filePath + ": layer '" + parsed.options.name + "' has: " + std::to_string(parsed.rows.size()) + " rows, expected: " + std::to_string(parsedRows));
+			return;
+		}
+	}
 
 	if (parsedCols > maxMapSize || parsedRows > maxMapSize) {
 		Logger::Err(filePath + ": map "+std::to_string(parsedCols)+" x "+std::to_string(parsedRows)+" exceeds the limit " + std::to_string(maxMapSize) + ", raise TileMap::maxMapSize");
@@ -283,17 +379,22 @@ void TileMap::load(const std::string& filePath, int mapTileSize, double mapTileS
 	
 	rows = parsedRows;
 	cols = parsedCols;
-
-	tileIds.assign(rows * cols, 0);
 	fileName = std::filesystem::path(filePath).filename().string();
 
-	for (int y = 0; y < rows; ++y) {
-		for (int x = 0; x < cols; ++x) {
-			tileIds[Index(x, y)] = parsed[y][x];
+	layers.clear();
+	for (auto& parsed : parsedLayers) {
+		TileLayerOptions layer = std::move(parsed.options);
+		layer.ids.assign(rows* cols, static_cast<std::int16_t>(emptyTile));
+
+		for (int y = 0; y < rows; ++y) {
+			for (int x = 0; x < cols; ++x) {
+				layer.ids[Index(x, y)] = static_cast<std::int16_t>(parsed.rows[y][x]);
+			}
 		}
+		layers.push_back(std::move(layer));
 	}
-
-
+	
+	RebuildAllRules();
 }
 
 bool TileMap::Save(const std::string& filePath) const {
@@ -306,19 +407,40 @@ bool TileMap::Save(const std::string& filePath) const {
 
 	const int rowsNum = Rows();
 	const int colsNum = Cols();
-	for (int row = 0; row < rowsNum; ++row) {
-		for (int col = 0; col < colsNum; ++col) {
-			
-			if (col > 0) {
-				mapFile << ',';
-			}
-			mapFile << tileAt(col, row);
+	const int layerCount = LayerCount();
+	
+	for (int layer = 0; layer < layerCount; ++layer) {
+		const TileLayerOptions& options = layers[layer];
 
+		if (layer > 0) {
+			mapFile << '\n';	//end last row of prevois layer
 		}
-		if (row < rowsNum - 1) {
-			mapFile << '\n';
+
+		mapFile << "layer " << options.name;
+
+		if (options.aboveEntities) {
+			mapFile << " above";
+		}
+
+		if (!options.affectsTheRules) {
+			mapFile << " visual";
+		}
+
+		mapFile << '\n';	//rows starts next line
+
+		for (int row = 0; row < rowsNum; ++row) {
+			for (int col = 0; col < colsNum; ++col) {
+				if (col > 0) {
+					mapFile << ',';
+				}
+				mapFile << tileAt(layer, col, row);
+			}
+			if (row < rowsNum - 1) {
+				mapFile << '\n';
+			}
 		}
 	}
+
 	return true;
 }
 
@@ -334,16 +456,155 @@ void TileMap::Resize(int newCols, int newRows, int fillId) {
 		return;
 	}
 
-	std::vector <int> newIds(newCols * newRows, fillId);
 	const int copyCols = std::min(Cols(), newCols);
 	const int copyRows = std::min(Rows(), newRows);
+	int layerCount = LayerCount();
+	
+	for (int layer = 0; layer < layerCount; ++layer) {
 
-	for (int row = 0; row < copyRows; ++row) {
-		for (int col = 0; col < copyCols; ++col) {
-			newIds[row * newCols + col] = tileIds[Index(col, row)];
+		int idToFill = (layer == 0) ? fillId : emptyTile;
+		std::vector<std::int16_t> newIds(newCols * newRows, static_cast<std::int16_t>(idToFill));
+
+		for (int row = 0; row < copyRows; ++row) {
+			for (int col = 0; col < copyCols; ++col) {
+				newIds[row * newCols + col] = layers[layer].ids[Index(col, row)];
+			}
 		}
+		layers[layer].ids = std::move(newIds);
 	}
-	tileIds = std::move(newIds);
+
 	cols = newCols;
 	rows = newRows;
+	RebuildAllRules();
+}
+
+
+
+int TileMap::RuleTileAt(int col, int row) const {
+	return isInside(col, row) ? ruleIds[Index(col, row)] : emptyTile;
+}
+
+
+
+const TileLayerOptions& TileMap::TileLayer(int layer) const {
+	static const TileLayerOptions empty;
+	if (layer < 0 || layer >= LayerCount()) {
+		return empty;
+	}
+	return layers[layer];
+}
+
+
+
+bool TileMap::AddLayer(int insertAt, const std::string& name) {
+	if (LayerCount() >= maxLayers || name.find(' ') != std::string::npos || name.empty()) {
+		return false;
+	}
+
+	if (insertAt < 0 || insertAt > LayerCount()) {
+		return false;
+	}
+
+
+	TileLayerOptions newLayer;
+	newLayer.name = name;
+	newLayer.ids.assign(Cols() * Rows(), static_cast<std::int16_t>(emptyTile));
+	
+	layers.insert(layers.begin() + insertAt, std::move(newLayer));
+	RebuildAllRules();
+	return true;
+}
+
+
+
+bool TileMap::RemoveLayer(int layer) {
+	if (layer < 0 || layer >= LayerCount()) {
+		return false;
+	}
+
+	if (LayerCount() == 1) {
+		return false;
+	}
+
+	layers.erase(layers.begin() + layer);
+	RebuildAllRules();
+	return true;
+}
+
+
+
+void TileMap::SetLayerFlags(int layer, bool above, bool rules, bool visible) {
+	if (layer < 0 || layer >= LayerCount()) {
+		return;
+	}
+
+	layers[layer].aboveEntities = above;
+	layers[layer].affectsTheRules = rules;
+	layers[layer].visible = visible;
+	RebuildAllRules();
+}
+
+
+
+void TileMap::RecomputeRuleCell(int col, int row) {
+	if (!isInside(col, row)) {
+		return;
+	}
+
+	int layerCount = LayerCount() - 1;
+	const int index = Index(col, row);
+
+	for (int layer = layerCount; layer >= 0; --layer) {
+		if (!layers[layer].affectsTheRules) {
+			continue;
+		}
+		int id = layers[layer].ids[index];
+		if (id != emptyTile) {
+			ruleIds[index] = static_cast<std::int16_t>(id);
+			return;
+		}
+	}
+	ruleIds[index] = static_cast<std::int16_t>(emptyTile);
+}
+
+
+
+void TileMap::RebuildAllRules() {
+	int layersCount = LayerCount();
+	int cellCount = Cols() * Rows();
+	ruleIds.assign(cellCount, static_cast<std::int16_t>(emptyTile));
+
+	for (int layer = 0; layer < layersCount; ++layer) {
+		if (!layers[layer].affectsTheRules) {
+			continue;
+		}
+		const auto& ids = layers[layer].ids;
+		for (int index = 0; index < cellCount; ++index) {
+			if (ids[index] != emptyTile) {
+				ruleIds[index] = ids[index];
+			}
+		}
+	}
+	return;
+}
+
+
+
+bool TileMap::RestoreLayerTiles(const std::vector<std::vector<std::int16_t>>& snapshot) {
+	if (snapshot.size() != layers.size()) {
+		return false;
+	}
+	int layerCount = LayerCount();
+	int cellCount = Cols() * Rows();
+	for (int layer = 0; layer < layerCount; ++layer) {
+		if (static_cast<int>(snapshot[layer].size()) != cellCount) {
+			return false;
+		}
+	}
+
+	for (int layer = 0; layer < layerCount; ++layer) {
+		layers[layer].ids = snapshot[layer];
+	}
+	RebuildAllRules();
+	return true;
 }

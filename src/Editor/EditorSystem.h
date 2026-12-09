@@ -116,6 +116,10 @@ class EditorSystem {
 				editorState.undoStack.push_back(std::move(command));
 			}
 			
+			if (tileMap.LayerCount() == 0) {
+				editorState.message = "No map loaded";
+				return;
+			}
 
 			if (!fieldsFilled) {
 				auto result = std::format_to_n(editorState.saveFileName, sizeof(editorState.saveFileName) - 1, "{}", tileMap.FileName());
@@ -135,24 +139,60 @@ class EditorSystem {
 			}
 			editorState.resizeRequested = false;
 
+			// keep the active layer valid after remove or after loading another map
+			editorState.activeLayer = std::clamp(editorState.activeLayer, 0, tileMap.LayerCount() - 1);
+
+			if (editorState.addLayerRequest && !leftDown) {
+				AddLayer(tileMap, false);
+			}
+			editorState.addLayerRequest = false;
+
+			if (editorState.addLayerBellowRequest && !leftDown) {
+				AddLayer(tileMap, true);
+			}
+			editorState.addLayerBellowRequest = false;
+
+			if (editorState.removeLayerRequest && !leftDown) {
+				RemoveLayer(tileMap);
+			}
+			editorState.removeLayerRequest = false;
+
+			if (editorState.flagRequest.requested && !leftDown) {
+				ChangeLayerFlags(tileMap);
+			}
+			editorState.flagRequest.requested = false;
 
 			switch (editorState.tool) {
 
 				case EditorTool::Pick:
 					if (clicked && hovered) {
-						editorState.selectedTileId = tileMap.tileAt(editorState.hoveredCol, editorState.hoveredRow);
+						const int col = editorState.hoveredCol;
+						const int row = editorState.hoveredRow;
+
+						int picked = tileMap.tileAt(editorState.activeLayer, col, row);
+						//go as long as tile that is not empty appares
+						for (int layer = tileMap.LayerCount() - 1; layer >= 0 && picked == TileMap::emptyTile; --layer) {
+							picked = tileMap.tileAt(layer, col, row);
+						}
+
+						if (picked != TileMap::emptyTile) {
+							editorState.selectedTileId = picked;
+						}
 					}
 					break;
 				case EditorTool::Paint:
+				case EditorTool::Erase:
 					if (leftDown && hovered) {
 						PaintCell(editorState.hoveredCol, editorState.hoveredRow, tileMap);
 					}
 					break;
 				case EditorTool::Fill:
+				case EditorTool::EraseFill:
 					if (clicked && hovered) {
 						FillFrom(editorState.hoveredCol, editorState.hoveredRow, tileMap);
 					}
 					break;
+				
 			}
 
 			if (!leftDown) {
@@ -189,11 +229,13 @@ class EditorSystem {
 				return;
 			}
 
+			const int newId = (editorState.tool == EditorTool::Erase) ? TileMap::emptyTile : editorState.selectedTileId;
+			const int layer = editorState.activeLayer;
 			lastPaintedCol = col;
 			lastPaintedRow = row;
 
 			//No point of painting tile that has the same texture as paint has
-			if (tileMap.tileAt(col, row) == editorState.selectedTileId) {
+			if (tileMap.tileAt(layer, col, row) == newId) {
 				return;
 			}
 
@@ -201,13 +243,14 @@ class EditorSystem {
 				currentStroke = std::make_unique<PaintCommand>();
 			}
 
-			currentStroke->Add(col, row, tileMap.tileAt(col, row), editorState.selectedTileId);
-			tileMap.SetTile(col, row, editorState.selectedTileId);
+			currentStroke->Add(layer, col, row, tileMap.tileAt(layer, col, row), newId);
+			tileMap.SetTile(layer, col, row, newId);
 		}
 
 		void FillFrom(int col, int row, TileMap& tileMap) {
-			const int target = tileMap.tileAt(col, row);
-			const int newId = editorState.selectedTileId;
+			const int layer = editorState.activeLayer;
+			const int target = tileMap.tileAt(layer, col, row);
+			const int newId = (editorState.tool == EditorTool::Fill) ? editorState.selectedTileId : TileMap::emptyTile;
 
 			if (target == newId) {
 				return;				//lack of this if means endless loop
@@ -217,8 +260,8 @@ class EditorSystem {
 			std::queue<std::pair<int, int>> toVisit;		//cells that waits for expansion
 			int count = 1;
 
-			command->Add(col, row, target, newId);
-			tileMap.SetTile(col, row, newId);
+			command->Add(layer, col, row, target, newId);
+			tileMap.SetTile(layer, col, row, newId);
 			toVisit.push({ col, row });
 			
 
@@ -231,15 +274,15 @@ class EditorSystem {
 					int nCol = cell.first + dirX[i];
 					int nRow = cell.second + dirY[i];
 
-					if (tileMap.isInside(nCol, nRow) && tileMap.tileAt(nCol, nRow) == target) {
+					if (tileMap.isInside(nCol, nRow) && tileMap.tileAt(layer, nCol, nRow) == target) {
 						if (count == editorState.fillLimit) {
 							command->Undo(tileMap);
 							editorState.message = "Area too big more then fillLimit: "+ std::to_string(editorState.fillLimit) + ", nothing filled";
 							return;
 						}
 						count++;
-						command->Add(nCol, nRow, target, newId);
-						tileMap.SetTile(nCol, nRow, newId);
+						command->Add(layer, nCol, nRow, target, newId);
+						tileMap.SetTile(layer, nCol, nRow, newId);
 						toVisit.push({ nCol, nRow });
 					}
 				}
@@ -296,16 +339,49 @@ class EditorSystem {
 			command->newCols = cols;
 			command->newRows = rows;
 			command->fillId = editorState.selectedTileId;
-			command->oldTiles.reserve(command->oldCols * command->oldRows);
-			for (auto row = 0; row < command->oldRows; ++row) {
-				for (auto col = 0; col < command->oldCols; ++col) {
-					command->oldTiles.push_back(tileMap.tileAt(col, row));
-				}
+			const int layerCount = tileMap.LayerCount();
+			for (int layer = 0; layer < layerCount; ++layer) {
+				command->oldLayers.push_back(tileMap.TileLayer(layer).ids);
 			}
 			command->Redo(tileMap);
 			editorState.undoStack.push_back(std::move(command));
 			editorState.redoStack.clear();
 			editorState.message = "Resize to Cols: " + std::to_string(cols) + " x Rows: " + std::to_string(rows);
+		}
+
+		void AddLayer(TileMap& tileMap, bool bellow) {
+			int insertAt = bellow ? editorState.activeLayer : editorState.activeLayer + 1;
+			if (!tileMap.AddLayer(insertAt, std::string(editorState.newLayerName))) {
+				editorState.message = "Can't add: empty name, a space in it, or 16 layers already";
+				return;
+			}
+			editorState.activeLayer = insertAt;
+			ClearHistory();
+			editorState.message = "Added layer " + std::string(editorState.newLayerName);
+		}
+
+		void RemoveLayer(TileMap& tileMap) {
+
+			std::string name = tileMap.TileLayer(editorState.activeLayer).name;
+			if (!tileMap.RemoveLayer(editorState.activeLayer)) {
+				editorState.message = "Can't remove layer";
+				return;
+			}
+			editorState.activeLayer = std::max(0, editorState.activeLayer - 1);
+			ClearHistory();
+			editorState.message = "Remove layer " + name;
+		}
+
+		void ChangeLayerFlags(TileMap& tileMap) {
+			auto& request = editorState.flagRequest;
+
+			tileMap.SetLayerFlags(request.layer, request.above, request.rules, request.visible);
+			editorState.message = "Layer flags changed";
+		}
+
+		void ClearHistory() {
+			editorState.undoStack.clear();
+			editorState.redoStack.clear();
 		}
 };
 
