@@ -146,6 +146,7 @@ class Game
 		std::unique_ptr<EditorSystem> editorSystem;
 		std::unique_ptr<RenderEditorGUISystem> renderEditorGUISystem;
 		std::unique_ptr<PlacedSpawner> placedSpawner;
+		std::unique_ptr<EditorContext> editorContext;
 
 
 	public:

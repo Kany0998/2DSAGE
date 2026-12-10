@@ -303,6 +303,10 @@ void Game::Setup()
 	editorSystem = std::make_unique<EditorSystem>(editorState);
 	renderEditorGUISystem = std::make_unique<RenderEditorGUISystem>(editorState, *assetStore);
 	placedSpawner = std::make_unique<PlacedSpawner>(lua, registry, tileMap, itemDatabase, lootDatabase, editorState);
+	editorContext = std::make_unique<EditorContext>(EditorContext{ tileMap, editorState.placed,
+		[this](const PlacedEntry& entry) {return placedSpawner->Spawn(entry);},
+		[this](int placedId) {placedSpawner->Despawn(placedId);}
+		});
 	
 
 	//create bindings between c++ and lua
@@ -413,7 +417,7 @@ void Game::Update()
 
 	//Editor mode toggke
 	if (editorMode) {
-		editorSystem->Update(deltaTime, camera, tileMap);
+		editorSystem->Update(deltaTime, camera, *editorContext);
 		return;
 	}
 

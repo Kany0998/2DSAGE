@@ -22,7 +22,7 @@ class EditorSystem {
 			editorState(editorState) {
 		}
 
-		void Update(double deltaTime, SDL_Rect& camera, TileMap& tileMap) {
+		void Update(double deltaTime, SDL_Rect& camera, EditorContext& context) {
 			
 			const Uint8* keys = SDL_GetKeyboardState(nullptr);
 			const bool ctrl = keys[SDL_SCANCODE_LCTRL] || keys[SDL_SCANCODE_RCTRL];
@@ -53,8 +53,8 @@ class EditorSystem {
 				}
 			}
 
-			const int mapWidthPixels = static_cast<int>(tileMap.Cols() * tileMap.TileWorldSize());
-			const int mapHeightPixels = static_cast<int>(tileMap.Rows() * tileMap.TileWorldSize());
+			const int mapWidthPixels = static_cast<int>(context.tileMap.Cols() * context.tileMap.TileWorldSize());
+			const int mapHeightPixels = static_cast<int>(context.tileMap.Rows() * context.tileMap.TileWorldSize());
 			const int maxCameraX = std::max(0, mapWidthPixels - camera.w);
 			const int maxCameraY = std::max(0, mapHeightPixels - camera.h);
 			camera.x = std::clamp(camera.x, 0 , maxCameraX);
@@ -65,10 +65,10 @@ class EditorSystem {
 
 				double worldX = io.MousePos.x + camera.x;
 				double worldY = io.MousePos.y + camera.y;
-				int col = tileMap.colAt(worldX);
-				int row = tileMap.rowAt(worldY);
+				int col = context.tileMap.colAt(worldX);
+				int row = context.tileMap.rowAt(worldY);
 
-				if (tileMap.isInside(col, row)) {
+				if (context.tileMap.isInside(col, row)) {
 					editorState.hoveredCol = col;
 					editorState.hoveredRow = row;
 				}
@@ -105,60 +105,60 @@ class EditorSystem {
 			if (undoPressed && !leftDown && !editorState.undoStack.empty()) {
 				auto command = std::move(editorState.undoStack.back());
 				editorState.undoStack.pop_back();
-				command->Undo(tileMap);
+				command->Undo(context);
 				editorState.redoStack.push_back(std::move(command));
 			}
 
 			if (redoPressed && !leftDown && !editorState.redoStack.empty()) {
 				auto command = std::move(editorState.redoStack.back());
 				editorState.redoStack.pop_back();
-				command->Redo(tileMap);
+				command->Redo(context);
 				editorState.undoStack.push_back(std::move(command));
 			}
 			
-			if (tileMap.LayerCount() == 0) {
+			if (context.tileMap.LayerCount() == 0) {
 				editorState.message = "No map loaded";
 				return;
 			}
 
 			if (!fieldsFilled) {
-				auto result = std::format_to_n(editorState.saveFileName, sizeof(editorState.saveFileName) - 1, "{}", tileMap.FileName());
+				auto result = std::format_to_n(editorState.saveFileName, sizeof(editorState.saveFileName) - 1, "{}", context.tileMap.FileName());
 				*result.out = '\0';
 				fieldsFilled = true;
-				editorState.resizeCols = tileMap.Cols();
-				editorState.resizeRows = tileMap.Rows();
+				editorState.resizeCols = context.tileMap.Cols();
+				editorState.resizeRows = context.tileMap.Rows();
 			}
 
 			if ((savePressed || editorState.saveRequested) && !leftDown) {
-				SaveMap(tileMap);
+				SaveMap(context.tileMap);
 			}
 			editorState.saveRequested = false;
 
 			if (editorState.resizeRequested && !leftDown) {
-				ResizeMap(tileMap);
+				ResizeMap(context);
 			}
 			editorState.resizeRequested = false;
 
 			// keep the active layer valid after remove or after loading another map
-			editorState.activeLayer = std::clamp(editorState.activeLayer, 0, tileMap.LayerCount() - 1);
+			editorState.activeLayer = std::clamp(editorState.activeLayer, 0, context.tileMap.LayerCount() - 1);
 
 			if (editorState.addLayerRequest && !leftDown) {
-				AddLayer(tileMap, false);
+				AddLayer(context.tileMap, false);
 			}
 			editorState.addLayerRequest = false;
 
 			if (editorState.addLayerBellowRequest && !leftDown) {
-				AddLayer(tileMap, true);
+				AddLayer(context.tileMap, true);
 			}
 			editorState.addLayerBellowRequest = false;
 
 			if (editorState.removeLayerRequest && !leftDown) {
-				RemoveLayer(tileMap);
+				RemoveLayer(context.tileMap);
 			}
 			editorState.removeLayerRequest = false;
 
 			if (editorState.flagRequest.requested && !leftDown) {
-				ChangeLayerFlags(tileMap);
+				ChangeLayerFlags(context.tileMap);
 			}
 			editorState.flagRequest.requested = false;
 
@@ -169,10 +169,10 @@ class EditorSystem {
 						const int col = editorState.hoveredCol;
 						const int row = editorState.hoveredRow;
 
-						int picked = tileMap.tileAt(editorState.activeLayer, col, row);
+						int picked = context.tileMap.tileAt(editorState.activeLayer, col, row);
 						//go as long as tile that is not empty appares
-						for (int layer = tileMap.LayerCount() - 1; layer >= 0 && picked == TileMap::emptyTile; --layer) {
-							picked = tileMap.tileAt(layer, col, row);
+						for (int layer = context.tileMap.LayerCount() - 1; layer >= 0 && picked == TileMap::emptyTile; --layer) {
+							picked = context.tileMap.tileAt(layer, col, row);
 						}
 
 						if (picked != TileMap::emptyTile) {
@@ -183,13 +183,13 @@ class EditorSystem {
 				case EditorTool::Paint:
 				case EditorTool::Erase:
 					if (leftDown && hovered) {
-						PaintCell(editorState.hoveredCol, editorState.hoveredRow, tileMap);
+						PaintCell(editorState.hoveredCol, editorState.hoveredRow, context.tileMap);
 					}
 					break;
 				case EditorTool::Fill:
 				case EditorTool::EraseFill:
 					if (clicked && hovered) {
-						FillFrom(editorState.hoveredCol, editorState.hoveredRow, tileMap);
+						FillFrom(editorState.hoveredCol, editorState.hoveredRow, context);
 					}
 					break;
 				
@@ -247,9 +247,9 @@ class EditorSystem {
 			tileMap.SetTile(layer, col, row, newId);
 		}
 
-		void FillFrom(int col, int row, TileMap& tileMap) {
+		void FillFrom(int col, int row, EditorContext& context){
 			const int layer = editorState.activeLayer;
-			const int target = tileMap.tileAt(layer, col, row);
+			const int target = context.tileMap.tileAt(layer, col, row);
 			const int newId = (editorState.tool == EditorTool::Fill) ? editorState.selectedTileId : TileMap::emptyTile;
 
 			if (target == newId) {
@@ -261,7 +261,7 @@ class EditorSystem {
 			int count = 1;
 
 			command->Add(layer, col, row, target, newId);
-			tileMap.SetTile(layer, col, row, newId);
+			context.tileMap.SetTile(layer, col, row, newId);
 			toVisit.push({ col, row });
 			
 
@@ -274,15 +274,15 @@ class EditorSystem {
 					int nCol = cell.first + dirX[i];
 					int nRow = cell.second + dirY[i];
 
-					if (tileMap.isInside(nCol, nRow) && tileMap.tileAt(layer, nCol, nRow) == target) {
+					if (context.tileMap.isInside(nCol, nRow) && context.tileMap.tileAt(layer, nCol, nRow) == target) {
 						if (count == editorState.fillLimit) {
-							command->Undo(tileMap);
+							command->Undo(context);
 							editorState.message = "Area too big more then fillLimit: "+ std::to_string(editorState.fillLimit) + ", nothing filled";
 							return;
 						}
 						count++;
 						command->Add(layer, nCol, nRow, target, newId);
-						tileMap.SetTile(layer, nCol, nRow, newId);
+						context.tileMap.SetTile(layer, nCol, nRow, newId);
 						toVisit.push({ nCol, nRow });
 					}
 				}
@@ -319,7 +319,7 @@ class EditorSystem {
 			editorState.message = "Saved " + name + " (previous version in .bak)";
 		}
 
-		void ResizeMap(TileMap& tileMap) {
+		void ResizeMap(EditorContext& context) {
 			int cols = editorState.resizeCols;
 			int rows = editorState.resizeRows;
 
@@ -328,22 +328,22 @@ class EditorSystem {
 				return;
 			}
 
-			else if (cols == tileMap.Cols() && rows == tileMap.Rows()) {
+			else if (cols == context.tileMap.Cols() && rows == context.tileMap.Rows()) {
 				editorState.message = "Same size,skipped";
 				return;
 			}
 
 			auto command = std::make_unique<ResizeCommand>();
-			command->oldCols = tileMap.Cols();
-			command->oldRows = tileMap.Rows();
+			command->oldCols = context.tileMap.Cols();
+			command->oldRows = context.tileMap.Rows();
 			command->newCols = cols;
 			command->newRows = rows;
 			command->fillId = editorState.selectedTileId;
-			const int layerCount = tileMap.LayerCount();
+			const int layerCount = context.tileMap.LayerCount();
 			for (int layer = 0; layer < layerCount; ++layer) {
-				command->oldLayers.push_back(tileMap.TileLayer(layer).ids);
+				command->oldLayers.push_back(context.tileMap.TileLayer(layer).ids);
 			}
-			command->Redo(tileMap);
+			command->Redo(context);
 			editorState.undoStack.push_back(std::move(command));
 			editorState.redoStack.clear();
 			editorState.message = "Resize to Cols: " + std::to_string(cols) + " x Rows: " + std::to_string(rows);
