@@ -13,14 +13,18 @@ enum class EditorTool {
 	Fill,
 	Pick,
 	Erase,
-	EraseFill
+	EraseFill,
+	Place
 };
 
 struct EditorState {
 	int selectedTileId = 0;					//first tile form the tilesheet
+	std::string selectedPrefab;				//slected entity
 	EditorTool tool = EditorTool::Paint;	//default tool paint(brush)
 	int hoveredCol = -1;
 	int hoveredRow = -1;
+	double hoveredWorldX = 0.0;
+	double hoveredWorldY = 0.0;
 	int fillLimit = 100000;
 	std::string message;
 	char saveFileName[128] = "";

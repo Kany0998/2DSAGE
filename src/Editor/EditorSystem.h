@@ -5,6 +5,7 @@
 #include "EditorState.h"
 #include "EditorCommand.h"
 #include "../TileMap/TileMap.h"
+#include "../TileMap/MovementType.h"
 #include <SDL.h>
 #include <imgui/imgui.h>
 #include <memory>
@@ -65,6 +66,8 @@ class EditorSystem {
 
 				double worldX = io.MousePos.x + camera.x;
 				double worldY = io.MousePos.y + camera.y;
+				editorState.hoveredWorldX = worldX;
+				editorState.hoveredWorldY = worldY;
 				int col = context.tileMap.colAt(worldX);
 				int row = context.tileMap.rowAt(worldY);
 
@@ -180,16 +183,24 @@ class EditorSystem {
 						}
 					}
 					break;
+
 				case EditorTool::Paint:
 				case EditorTool::Erase:
 					if (leftDown && hovered) {
 						PaintCell(editorState.hoveredCol, editorState.hoveredRow, context.tileMap);
 					}
 					break;
+
 				case EditorTool::Fill:
 				case EditorTool::EraseFill:
 					if (clicked && hovered) {
 						FillFrom(editorState.hoveredCol, editorState.hoveredRow, context);
+					}
+					break;
+
+				case EditorTool::Place:
+					if (clicked && hovered) {
+						PlaceAt(editorState.hoveredWorldX, editorState.hoveredWorldY, context);
 					}
 					break;
 				
@@ -223,6 +234,8 @@ class EditorSystem {
 
 		std::unique_ptr<PaintCommand> currentStroke;
 
+
+
 		void PaintCell(int col, int row, TileMap& tileMap) {
 			//No point of painting same tile twice, same cell as last frame
 			if (col == lastPaintedCol && row == lastPaintedRow) {
@@ -246,6 +259,8 @@ class EditorSystem {
 			currentStroke->Add(layer, col, row, tileMap.tileAt(layer, col, row), newId);
 			tileMap.SetTile(layer, col, row, newId);
 		}
+
+
 
 		void FillFrom(int col, int row, EditorContext& context){
 			const int layer = editorState.activeLayer;
@@ -293,6 +308,8 @@ class EditorSystem {
 			return;
 		}
 
+
+
 		void SaveMap(TileMap& tileMap) {
 			const std::string name = editorState.saveFileName;
 			if (name.empty()) {
@@ -318,6 +335,8 @@ class EditorSystem {
 			tileMap.Save(buildPath);
 			editorState.message = "Saved " + name + " (previous version in .bak)";
 		}
+
+
 
 		void ResizeMap(EditorContext& context) {
 			int cols = editorState.resizeCols;
@@ -349,6 +368,33 @@ class EditorSystem {
 			editorState.message = "Resize to Cols: " + std::to_string(cols) + " x Rows: " + std::to_string(rows);
 		}
 
+
+
+		void PlaceAt(double worldX, double worldY, EditorContext& context) {
+
+			if (editorState.selectedPrefab.empty()) {
+				editorState.message = "You cannot place nothing xd, pick something";
+				return;
+			}
+
+			if (context.tileMap.isBlockedAtWorld(worldX, worldY, MovementType_Ground)) {
+				editorState.message = "this cell is blocked";
+				return;
+			}
+
+			const double tileWorldSize = context.tileMap.TileWorldSize();
+			PlacedEntry entry{ editorState.nextPlacedId++, editorState.selectedPrefab, worldX, worldY };
+
+			auto command = std::make_unique<PlaceCommand>();
+			command->entry = entry;
+			command->Redo(context);
+			editorState.undoStack.push_back(std::move(command));
+			editorState.redoStack.clear();
+			editorState.message = "Placed " + editorState.selectedPrefab;
+		}
+
+
+
 		void AddLayer(TileMap& tileMap, bool bellow) {
 			int insertAt = bellow ? editorState.activeLayer : editorState.activeLayer + 1;
 			if (!tileMap.AddLayer(insertAt, std::string(editorState.newLayerName))) {
@@ -359,6 +405,8 @@ class EditorSystem {
 			ClearHistory();
 			editorState.message = "Added layer " + std::string(editorState.newLayerName);
 		}
+
+
 
 		void RemoveLayer(TileMap& tileMap) {
 
@@ -372,12 +420,16 @@ class EditorSystem {
 			editorState.message = "Remove layer " + name;
 		}
 
+
+
 		void ChangeLayerFlags(TileMap& tileMap) {
 			auto& request = editorState.flagRequest;
 
 			tileMap.SetLayerFlags(request.layer, request.above, request.rules, request.visible);
 			editorState.message = "Layer flags changed";
 		}
+
+
 
 		void ClearHistory() {
 			editorState.undoStack.clear();

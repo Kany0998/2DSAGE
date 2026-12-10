@@ -1,3 +1,7 @@
+local WIDTH = 16
+local HEIGHT = 32
+local SCALE = 3.0
+
 -- One pushable crate; only the position differs between crates
 local function make_crate(x, y)
 	return {
@@ -7,13 +11,13 @@ local function make_crate(x, y)
 			{ 
 				position = 
 				{ 
-					x = x, 
-					y = y 
+					x = x - WIDTH * SCALE / 2, 
+					y = y  - HEIGHT * SCALE / 2
 				}, 
 				scale = 
 				{ 
-					x = 3.0, 
-					y = 3.0 
+					x = SCALE, 
+					y = SCALE 
 				}, 
 				rotation = 0.0
 			},

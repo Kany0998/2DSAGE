@@ -60,6 +60,20 @@ class RenderEditorGUISystem {
 				ImGui::Text("no cell");
 			}
 
+			//Markers of placed entries (the saved list, not the live entities)
+			const int half = tileWorldSize / 2;
+			for (const auto& entry : editorState.placed) {
+				const int screenX = static_cast<int>(entry.x) - camera.x;
+				const int screenY = static_cast<int>(entry.y) - camera.y;
+
+				//skip markers outside the screen
+				if (screenX < -half || screenY < -half || screenX > camera.w + half || screenY > camera.h + half) {
+					continue;
+				}
+
+				drawList->AddRect(ImVec2(screenX - half, screenY - half), ImVec2(screenX + half, screenY + half), IM_COL32(255, 140, 0, 255), 0.0f, 0, 2.0f);
+				drawList->AddText(ImVec2(screenX - half + 2, screenY - half + 2), IM_COL32(255, 255, 255, 255), entry.prefab.c_str());
+			}
 
 			ImGui::End();
 
@@ -97,22 +111,28 @@ class RenderEditorGUISystem {
 				ImGui::PopID();
 			}
 			ImGui::Separator();
+
 			ImGui::InputText("Name", editorState.newLayerName, sizeof(editorState.newLayerName));
+
 			if (ImGui::Button("Add")) { editorState.addLayerRequest = true; }
 			ImGui::SameLine();
+
 			if (ImGui::Button("Add Bellow")) { editorState.addLayerBellowRequest = true; }
 			ImGui::SameLine();
+
 			if (ImGui::Button("Remove")) {
 				ImGui::OpenPopup("Remove layer?");
 			}
 			if (ImGui::BeginPopupModal("Remove layer?", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
 				ImGui::Text("Remove layer '%s'? This can't be undone.",
 					tileMap.TileLayer(editorState.activeLayer).name.c_str());
+
 				if (ImGui::Button("Remove")) {
 					editorState.removeLayerRequest = true;
 					ImGui::CloseCurrentPopup();
 				}
 				ImGui::SameLine();
+
 				if (ImGui::Button("Cancel")) {
 					ImGui::CloseCurrentPopup();
 				}
@@ -182,6 +202,10 @@ class RenderEditorGUISystem {
 				editorState.tool = EditorTool::EraseFill;
 			}
 			
+			if (ImGui::RadioButton("Place", editorState.tool == EditorTool::Place)) {
+				editorState.tool = EditorTool::Place;
+			}
+
 			if (editorState.tool == EditorTool::Fill || editorState.tool == EditorTool::EraseFill) {
 				ImGui::Separator();
 				ImGui::InputInt("Fill limit", &editorState.fillLimit);
@@ -221,6 +245,21 @@ class RenderEditorGUISystem {
 
 			const float childWidth = tilesPerRow * cellWidth + style.ScrollbarSize + 2.0f * style.WindowPadding.x;
 			const float childHeight = shownRows * cellHeight + 2.0f * style.WindowPadding.y;
+
+			//swap tiles and enemies
+			if (editorState.tool == EditorTool::Place) {
+				for (const auto& info : editorState.placeables) {
+					if (ImGui::Selectable(info.label.c_str(), info.id == editorState.selectedPrefab)) {
+						editorState.selectedPrefab = info.id;
+					}
+				}
+
+				if (editorState.placeables.empty()) {
+					ImGui::Text("Level.placeables is empty");
+				}
+				ImGui::End();
+				return;
+			}
 
 			//Scrolling region for the tiles, the rest of the window stays fixed
 			ImGui::BeginChild("TilePalette", ImVec2(childWidth, childHeight), true);
