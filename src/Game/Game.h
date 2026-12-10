@@ -16,6 +16,7 @@
 #include "../Abilities/AbilityDatabase.h"
 #include "../Pathfinding/PathBenchmark.h"
 #include "../Editor/EditorState.h"
+#include "../Editor/PlacedSpawner.h"
 #include "Controls.h"
 #include <sol/sol.hpp>
 
@@ -144,6 +145,7 @@ class Game
 		std::unique_ptr<ActivationSystem> activationSystem;
 		std::unique_ptr<EditorSystem> editorSystem;
 		std::unique_ptr<RenderEditorGUISystem> renderEditorGUISystem;
+		std::unique_ptr<PlacedSpawner> placedSpawner;
 
 
 	public:

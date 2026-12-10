@@ -302,6 +302,7 @@ void Game::Setup()
 	activationSystem = std::make_unique<ActivationSystem>();
 	editorSystem = std::make_unique<EditorSystem>(editorState);
 	renderEditorGUISystem = std::make_unique<RenderEditorGUISystem>(editorState, *assetStore);
+	placedSpawner = std::make_unique<PlacedSpawner>(lua, registry, tileMap, itemDatabase, lootDatabase, editorState);
 	
 
 	//create bindings between c++ and lua
@@ -314,6 +315,7 @@ void Game::Setup()
 	lootDatabase.Load(lua, "./assets/scripts/loot.lua", itemDatabase);
 	abilityDatabase.Load(lua, "./assets/scripts/abilities.lua", itemDatabase);
 	loader.LoadLevel(lua, registry, assetStore, tileMap, itemDatabase, lootDatabase, renderer, 1);
+	placedSpawner->LoadPlaced();
 	levelHadEnemies = !registry->GetEntitiesByGroup("enemies").empty();		//check if enemies exist
 	pathBenchmark = PathBenchmarkSettings::Load(lua, tileMap);
 	Logger::Log("Routes size: " + std::to_string(pathBenchmark.routes.size()));
@@ -346,6 +348,7 @@ void Game::RestartLevel() {
 	//load level the same as in Setup()
 	LevelLoader loader;
 	loader.LoadLevel(lua, registry, assetStore, tileMap, itemDatabase, lootDatabase, renderer, 1);
+	placedSpawner->LoadPlaced();
 	levelHadEnemies = !registry->GetEntitiesByGroup("enemies").empty();
 
 	audioSystem->PlayMusic(lua["Level"]["music"].get_or(std::string("")));

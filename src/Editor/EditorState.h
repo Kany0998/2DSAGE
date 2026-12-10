@@ -2,6 +2,7 @@
 #define EDITORSTATE_H
 
 #include "EditorCommand.h"
+#include "PlacedEntry.h"
 #include <memory>
 #include <vector>
 #include <string>
@@ -40,6 +41,12 @@ struct EditorState {
 		bool rules = true;
 		bool visible = true;
 	} flagRequest;
+
+	//Place enetites
+	std::vector<PlacedEntry> placed;
+	int nextPlacedId = 1;
+	std::vector<PlaceableInfo> placeables;
+	std::string placedFileName;
 
 	std::vector<std::unique_ptr<EditorCommand>> undoStack;
 	std::vector<std::unique_ptr<EditorCommand>> redoStack;
