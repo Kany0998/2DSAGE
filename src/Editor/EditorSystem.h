@@ -14,6 +14,7 @@
 #include <utility>
 #include <format>
 #include <filesystem>
+#include <fstream>
 #include <cmath>
 
 class EditorSystem {
@@ -138,6 +139,7 @@ class EditorSystem {
 
 			if ((savePressed || editorState.saveRequested) && !leftDown) {
 				SaveMap(context.tileMap);
+				SavePlaced(context);
 			}
 			editorState.saveRequested = false;
 
@@ -365,6 +367,51 @@ class EditorSystem {
 			//The build copy is what the running game reads, so update it too (no rebuild needed)
 			tileMap.Save(buildPath);
 			editorState.message = "Saved " + name + " (previous version in .bak)";
+		}
+
+
+
+		void SavePlaced(EditorContext& context) {
+			
+			std::string name = editorState.placedFileName;
+			if (name.empty()) {
+				editorState.message += " (level has no placed_file, entities not saved)";
+				return;
+			}
+
+			//Build whole content of the file once
+			std::string content = "return {\n";
+			for (const auto& entry : context.placed) {
+				content += std::format("\t{{ prefab = \"{}\", x = {:.0f}, y = {:.0f} }},\n", entry.prefab, entry.x, entry.y);
+			}
+			content += "}\n";
+
+			std::string sourcePath = std::string(ASSETS_SOURCE_DIR) + "/scripts/" + name;
+			std::string buildPath = "./assets/scripts/" + name;
+
+			//previous version one file away, same as the map
+			std::error_code errorCode;
+			std::filesystem::copy_file(sourcePath, sourcePath + ".bak", std::filesystem::copy_options::overwrite_existing, errorCode);
+
+			if (!WriteTextFile(sourcePath, content)) {
+				editorState.message += "  Saving placed entities failed: " + name;
+				return;
+			}
+
+			WriteTextFile(buildPath, content);			//the copy the runing game reads, so restart sees it at once
+			editorState.message += "  + " + std::to_string(context.placed.size()) + " placed entities";
+		}
+
+
+
+		static bool WriteTextFile(const std::string& path, const std::string& content) {
+			std::ofstream file(path);
+			if (!file.is_open()) {
+				return false;
+			}
+
+			file << content;
+			return true;
 		}
 
 
