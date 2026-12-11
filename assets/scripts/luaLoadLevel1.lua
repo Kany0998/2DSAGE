@@ -52,7 +52,7 @@ Level = {
 
 	tilemap =
 	{
-		map_file = "./assets/tilemaps/LevelOne.map",
+		map_file = "./assets/tilemaps/neweditor.map",
 		texture_asset_id = map_texute_asset_id,
 		mapNumRows = 20,
 		mapNumCols = 25,
@@ -120,12 +120,12 @@ Level = {
 				animation = 
 				{
 					num_frames = 4,
-					speed_rate = 8,
+					speed_rate = 8, 
+
 					is_loop = true,
 					only_when_moving = true,
 					attack = 
-					{ 
-						attack_texture_asset_id = "goblin-player-attack-texture", 
+					{						attack_texture_asset_id = "goblin-player-attack-texture", 
 						attack_frames = 1, 
 						attack_speed_rate = 4 
 					}
@@ -330,7 +330,7 @@ local function MakeStressTank(xpos, ypos)
 				transform =
 				{
 					position = {x = xpos, y = ypos},
-					scale = {x = 6.0, y = 6.0},
+					scale = {x = 4.0, y = 4.0},
 					rotation = 0.0 --deg
 				},
 				rigidbody =
@@ -340,9 +340,9 @@ local function MakeStressTank(xpos, ypos)
 				},
 				sprite = 
 				{
-					texture_asset_id = "tank-texture",
-					width = 32,
-					height = 32,
+					texture_asset_id = "desert-goblin-texture",
+					width = 16,
+					height = 16,
 					layer  = 3,
 					fixed = false,
 					src_rect_x = 0,
@@ -455,3 +455,11 @@ local CRATES = {
 for _, p in ipairs(CRATES) do
 	table.insert(Level.entities, obstacles.make_crate(p.x, p.y))
 end
+
+Level.placeables = {
+    { id = "desert_goblin",  label = "Desert goblin",  make = enemies.desert_goblin,  difficulty = 1 },
+    { id = "taiga_goblin",   label = "Taiga goblin",   make = enemies.taiga_goblin,   difficulty = 2 },
+    { id = "sawanna_goblin", label = "Sawanna goblin", make = enemies.sawanna_goblin, difficulty = 3 },
+    { id = "crate",          label = "Crate",          make = obstacles.make_crate },
+}
+Level.placed_file = "level1_placed.lua"
