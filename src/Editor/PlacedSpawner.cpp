@@ -72,6 +72,7 @@ void PlacedSpawner::LoadPlaced() {
 	editorState.nextPlacedId = 1;
 	editorState.placeables.clear();
 	editorState.placedFileName.clear();
+	editorState.selectedPlaceId = 0;
 
 	//pallet of enemeis to place
 	sol::optional<sol::table> list = lua["Level"]["placeables"];

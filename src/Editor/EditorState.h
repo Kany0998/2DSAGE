@@ -14,7 +14,8 @@ enum class EditorTool {
 	Pick,
 	Erase,
 	EraseFill,
-	Place
+	Place,
+	Select
 };
 
 struct EditorState {
@@ -54,6 +55,9 @@ struct EditorState {
 
 	std::vector<std::unique_ptr<EditorCommand>> undoStack;
 	std::vector<std::unique_ptr<EditorCommand>> redoStack;
+
+	int selectedPlaceId = 0;
+	bool deleteRequest = false;
 };
 
 #endif // !EDITORSTATE_H

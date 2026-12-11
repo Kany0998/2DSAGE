@@ -97,5 +97,54 @@ class PlaceCommand : public EditorCommand {
 		}
 };
 
+//Delete palced eneites (not palced by the engine it self)
+class DeleteCommand : public EditorCommand {
+	public:
+		PlacedEntry entry;
+
+		int index = 0;		//where it was in the list , so undo puts it back in the same palce(entt)
+		void Redo(EditorContext& context) override {
+			context.placed.erase(context.placed.begin() + index);
+			context.despawn(entry.id);
+		}
+
+		void Undo(EditorContext& context) override {
+			context.placed.insert(context.placed.begin() + index, entry);
+			context.spawn(entry);
+		}
+};
+
+//Move command
+class MoveCommand : public EditorCommand {
+	public:
+		int id;
+		double fromX;
+		double fromY;
+		double toX;
+		double toY;
+
+		void Redo(EditorContext& context) override {
+			MoveTo(context, toX, toY);
+		}
+
+		void Undo(EditorContext& context) override {
+			MoveTo(context, fromX, fromY);
+		}
+
+	private:
+		void MoveTo(EditorContext& context, double x, double y) {
+			for (auto& entry : context.placed) {
+				if (entry.id == id) {
+					entry.x = x;
+					entry.y = y;
+					context.despawn(id);
+					context.spawn(entry);
+					return;
+				}
+			}
+
+		}
+};
+
 
 #endif // !EDITORCOMMAND_H

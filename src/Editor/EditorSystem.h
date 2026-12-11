@@ -14,6 +14,7 @@
 #include <utility>
 #include <format>
 #include <filesystem>
+#include <cmath>
 
 class EditorSystem {
 
@@ -104,6 +105,9 @@ class EditorSystem {
 			const bool savePressed = saveDown && !wasSaveDown;
 			wasSaveDown = saveDown;
 
+			const bool deleteDown = !typing && keys[SDL_SCANCODE_DELETE];
+			const bool deletePressed = deleteDown && !wasDeleteDown;
+			wasDeleteDown = deleteDown;
 
 			if (undoPressed && !leftDown && !editorState.undoStack.empty()) {
 				auto command = std::move(editorState.undoStack.back());
@@ -165,6 +169,11 @@ class EditorSystem {
 			}
 			editorState.flagRequest.requested = false;
 
+			if ((editorState.deleteRequest || deletePressed) && !leftDown) {
+				DeleteSelected(context);
+			}
+			editorState.deleteRequest = false;
+
 			switch (editorState.tool) {
 
 				case EditorTool::Pick:
@@ -203,6 +212,15 @@ class EditorSystem {
 						PlaceAt(editorState.hoveredWorldX, editorState.hoveredWorldY, context);
 					}
 					break;
+				case EditorTool::Select:
+					if (clicked && hovered) {
+						SelectAt(editorState.hoveredWorldX, editorState.hoveredWorldY, context);
+						StartDrag(context);
+					}
+					else if (leftDown && dragging) {
+						UpdateDrag(context);
+					}
+					break;
 				
 			}
 
@@ -212,6 +230,9 @@ class EditorSystem {
 				if (currentStroke) {
 					editorState.undoStack.push_back(std::move(currentStroke));
 					editorState.redoStack.clear();
+				}
+				if (dragging) {
+					FinishDrag(context);
 				}
 			}
 
@@ -224,6 +245,7 @@ class EditorSystem {
 		bool wasUndoDown = false;
 		bool wasRedoDown = false;
 		bool wasSaveDown = false;
+		bool wasDeleteDown = false;
 		bool fieldsFilled = false;
 		int lastPaintedCol = -1;
 		int lastPaintedRow = -1;
@@ -234,6 +256,15 @@ class EditorSystem {
 
 		std::unique_ptr<PaintCommand> currentStroke;
 
+
+		//Move variables
+		bool dragging = false;
+		int dragId = 0;
+		double dragFromX = 0.0;
+		double dragFromY = 0.0;
+		//marker doesnt jump to cursor
+		double grabOffsetX = 0.0;
+		double grabOffsetY = 0.0;
 
 
 		void PaintCell(int col, int row, TileMap& tileMap) {
@@ -391,6 +422,139 @@ class EditorSystem {
 			editorState.undoStack.push_back(std::move(command));
 			editorState.redoStack.clear();
 			editorState.message = "Placed " + editorState.selectedPrefab;
+		}
+
+
+
+		void SelectAt(double worldX, double worldY, EditorContext& context) {
+			int bestSelected = 0;		//means the closet to selct in terms of mouse position entry id
+			double bestSelectedDistance = context.tileMap.TileWorldSize();
+			std::string bestPrefab;
+
+			for (const auto& entry : context.placed) {
+				const double distance = std::hypot(entry.x - worldX, entry.y - worldY);
+				if (distance < bestSelectedDistance) {
+					bestSelectedDistance = distance;
+					bestSelected = entry.id;
+					bestPrefab = entry.prefab;
+				}
+			}
+			editorState.selectedPlaceId = bestSelected;
+			editorState.message = bestSelected != 0 ? "Selected entry: " + bestPrefab : "Nothing selected aim better";
+		}
+
+
+		PlacedEntry* FindPlaced(EditorContext& context, int id) {
+			for (auto& entry : context.placed) {
+				if (entry.id == id) {
+					return &entry;
+				}
+			}
+			return nullptr;
+		}
+
+
+
+		void StartDrag(EditorContext& context) {
+			PlacedEntry* entry = FindPlaced(context, editorState.selectedPlaceId);
+			if (entry == nullptr) {
+				return;
+			}
+
+			dragging = true;
+			dragId = entry->id;
+			//data for undo adn redo commadns
+			dragFromX = entry->x;
+			dragFromY = entry->y;
+			grabOffsetX = entry->x - editorState.hoveredWorldX;
+			grabOffsetY = entry->y - editorState.hoveredWorldY;
+		}
+
+
+
+		void UpdateDrag(EditorContext& context) {
+			PlacedEntry* entry = FindPlaced(context, dragId);
+			if (entry == nullptr) {
+				dragging = false;
+				return;
+			}
+
+			entry->x = editorState.hoveredWorldX + grabOffsetX;
+			entry->y = editorState.hoveredWorldY + grabOffsetY;
+		}
+
+
+
+		void FinishDrag(EditorContext& context) {
+			dragging = false;
+			PlacedEntry* entry = FindPlaced(context, dragId);
+			if (entry == nullptr) {
+				return;
+			}
+
+			const double toX = entry->x;
+			const double toY = entry->y;
+
+			//if clicked but not moved
+			if (std::hypot(toX - dragFromX, toY - dragFromY) < 1.0) {
+				return;
+			}
+
+			//draged on blocked cell
+			if (context.tileMap.isBlockedAtWorld(toX, toY, MovementType_Ground)) {
+				entry->x = dragFromX;
+				entry->y = dragFromY;
+				editorState.message = "Cell is blocked, moved back";
+				return;
+			}
+
+			//Move happend
+			auto command = std::make_unique<MoveCommand>();
+			command->id = dragId;
+			command->fromX = dragFromX;
+			command->fromY = dragFromY;
+			command->toX = toX;
+			command->toY = toY;
+			std::string prefabName = entry->prefab;
+			command->Redo(context);
+			editorState.undoStack.push_back(std::move(command));
+			editorState.message = "Moved: " + prefabName;
+			editorState.redoStack.clear();
+		}
+
+
+
+		void DeleteSelected(EditorContext& context) {
+			if (editorState.selectedPlaceId == 0) {
+				editorState.message = "Select something first";
+				return;
+			}
+
+			int index = -1;
+			std::string prefabName;
+			for (int i = 0; i < static_cast<int>(context.placed.size()); ++i) {
+				if (context.placed[i].id == editorState.selectedPlaceId) {
+					index = i;
+					break;
+				}
+			}
+
+			if (index == -1) {
+				editorState.message = "Selected entry is gone";
+				editorState.selectedPlaceId = 0;
+				return;
+			}
+
+			prefabName = context.placed[index].prefab;
+
+			auto command = std::make_unique<DeleteCommand>();
+			command->entry = context.placed[index];
+			command->index = index;
+			command->Redo(context);
+			editorState.undoStack.push_back(std::move(command));
+			editorState.redoStack.clear();
+			editorState.message = "Deleted: " + prefabName;
+			editorState.selectedPlaceId = 0;
 		}
 
 

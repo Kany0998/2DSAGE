@@ -71,7 +71,9 @@ class RenderEditorGUISystem {
 					continue;
 				}
 
-				drawList->AddRect(ImVec2(screenX - half, screenY - half), ImVec2(screenX + half, screenY + half), IM_COL32(255, 140, 0, 255), 0.0f, 0, 2.0f);
+				const ImU32 markerColor = (entry.id == editorState.selectedPlaceId)? IM_COL32(255, 230, 0, 255) : IM_COL32(255, 140, 0, 255);
+
+				drawList->AddRect(ImVec2(screenX - half, screenY - half), ImVec2(screenX + half, screenY + half), markerColor, 0.0f, 0, 2.0f);
 				drawList->AddText(ImVec2(screenX - half + 2, screenY - half + 2), IM_COL32(255, 255, 255, 255), entry.prefab.c_str());
 			}
 
@@ -205,6 +207,10 @@ class RenderEditorGUISystem {
 			if (ImGui::RadioButton("Place", editorState.tool == EditorTool::Place)) {
 				editorState.tool = EditorTool::Place;
 			}
+			ImGui::SameLine();
+			if (ImGui::RadioButton("Select", editorState.tool == EditorTool::Select)) {
+				editorState.tool = EditorTool::Select;
+			}
 
 			if (editorState.tool == EditorTool::Fill || editorState.tool == EditorTool::EraseFill) {
 				ImGui::Separator();
@@ -256,6 +262,30 @@ class RenderEditorGUISystem {
 
 				if (editorState.placeables.empty()) {
 					ImGui::Text("Level.placeables is empty");
+				}
+				ImGui::End();
+				return;
+			}
+
+			//Select
+			if (editorState.tool == EditorTool::Select) {
+				const PlacedEntry* selected = nullptr;
+				for (const auto& entry : editorState.placed) {
+					if (entry.id == editorState.selectedPlaceId) {
+						selected = &entry;
+						break;
+					}
+				}
+
+				if (selected != nullptr) {
+					ImGui::Text("%s at (%.0f, %.0f)", selected->prefab.c_str(), selected->x, selected->y);
+					if (ImGui::Button("Delete")) {
+						editorState.deleteRequest = true;
+					}
+				}
+
+				else {
+					ImGui::Text("Click a marker to select it");
 				}
 				ImGui::End();
 				return;
