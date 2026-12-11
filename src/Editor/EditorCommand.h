@@ -62,17 +62,37 @@ class ResizeCommand : public EditorCommand {
 		std::vector<std::vector<std::int16_t>> oldLayers;
 		int newCols = 0;
 		int newRows = 0;
+		int offsetCol = 0;
+		int offsetRow = 0;
 		int fillId = 0;
 
 		void Redo(EditorContext& context) override {
-			context.tileMap.Resize(newCols, newRows, fillId);
+			context.tileMap.Resize(newCols, newRows, fillId, offsetCol, offsetRow);
+			ShiftPlaced(context, offsetCol, offsetRow);
 		}
 
 		void Undo(EditorContext& context) override {
 			context.tileMap.Resize(oldCols, oldRows, fillId);
 			context.tileMap.RestoreLayerTiles(oldLayers);
+			ShiftPlaced(context, -offsetCol, -offsetRow);	// - becuse move back
 		}
 
+	private:
+		void ShiftPlaced(EditorContext& context, int cols, int rows) {
+			if (cols == 0 && rows == 0) {
+				return;
+			}
+			const double tileWorldSize = context.tileMap.TileWorldSize();
+			const double shiftX = cols * tileWorldSize;
+			const double shiftY = rows * tileWorldSize;
+
+			for (auto& entry : context.placed) {
+				entry.x += shiftX;
+				entry.y += shiftY;
+				context.despawn(entry.id);
+				context.spawn(entry);
+			}
+		}
 };
 
 //Place commands for entites

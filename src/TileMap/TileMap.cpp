@@ -445,7 +445,7 @@ bool TileMap::Save(const std::string& filePath) const {
 }
 
 
-void TileMap::Resize(int newCols, int newRows, int fillId) {
+void TileMap::Resize(int newCols, int newRows, int fillId, int offsetCol, int offsetRow) {
 	
 
 	if (fillId < 0 || fillId >= tileIdCount) {
@@ -456,8 +456,6 @@ void TileMap::Resize(int newCols, int newRows, int fillId) {
 		return;
 	}
 
-	const int copyCols = std::min(Cols(), newCols);
-	const int copyRows = std::min(Rows(), newRows);
 	int layerCount = LayerCount();
 	
 	for (int layer = 0; layer < layerCount; ++layer) {
@@ -465,11 +463,20 @@ void TileMap::Resize(int newCols, int newRows, int fillId) {
 		int idToFill = (layer == 0) ? fillId : emptyTile;
 		std::vector<std::int16_t> newIds(newCols * newRows, static_cast<std::int16_t>(idToFill));
 
-		for (int row = 0; row < copyRows; ++row) {
-			for (int col = 0; col < copyCols; ++col) {
-				newIds[row * newCols + col] = layers[layer].ids[Index(col, row)];
+		for (int row = 0; row < Rows(); ++row) {				// walk the OLD map
+			const int newRow = row + offsetRow;
+			if (newRow < 0 || newRow >= newRows) {
+				continue;										// this row is cut off
+			}
+			for (int col = 0; col < Cols(); ++col) {
+				const int newCol = col + offsetCol;
+				if (newCol < 0 || newCol >= newCols) {
+					continue;
+				}
+				newIds[newRow * newCols + newCol] = layers[layer].ids[Index(col, row)];
 			}
 		}
+
 		layers[layer].ids = std::move(newIds);
 	}
 

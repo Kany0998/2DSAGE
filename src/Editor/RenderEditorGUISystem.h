@@ -221,10 +221,20 @@ class RenderEditorGUISystem {
 			}
 
 			ImGui::Separator();
+			
+			ImGui::Text("Map %d x %d", tileMap.Cols(), tileMap.Rows());
 			ImGui::SetNextItemWidth(120.0f);
-			ImGui::InputInt("Cols", &editorState.resizeCols);
+			ImGui::InputInt("Left", &editorState.resizeLeft);
 			ImGui::SetNextItemWidth(120.0f);
-			ImGui::InputInt("Rows", &editorState.resizeRows);
+			ImGui::InputInt("Right", &editorState.resizeRight);
+			ImGui::SetNextItemWidth(120.0f);
+			ImGui::InputInt("Top", &editorState.resizeTop);
+			ImGui::SetNextItemWidth(120.0f);
+			ImGui::InputInt("Bottom", &editorState.resizeBottom);
+			ImGui::TextDisabled("-> %d x %d  (negative cuts)",
+				tileMap.Cols() + editorState.resizeLeft + editorState.resizeRight,
+				tileMap.Rows() + editorState.resizeTop + editorState.resizeBottom);
+
 			if (ImGui::Button("Resize")) {
 				editorState.resizeRequested = true;
 			}

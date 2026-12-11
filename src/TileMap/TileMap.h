@@ -48,7 +48,7 @@ class TileMap {
 
 		void load(const std::string& filePath, int mapTileSize, double mapTileScale);
 		bool Save(const std::string& filePath) const;
-		void Resize(int newCols, int newRows, int fillId);
+		void Resize(int newCols, int newRows, int fillId, int offsetCol = 0, int offsetRow = 0);
 		void setBlockMask(int tileId, int mask);
 		void setSpeedMultiplier(int tileId, double speedMultiplier);
 		void setFriction(int tileId, double friction);

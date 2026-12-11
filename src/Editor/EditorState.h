@@ -30,8 +30,10 @@ struct EditorState {
 	std::string message;
 	char saveFileName[128] = "";
 	bool saveRequested = false;
-	int resizeCols = 0;
-	int resizeRows = 0;
+	int resizeLeft = 0;
+	int resizeRight = 0;
+	int resizeTop = 0;
+	int resizeBottom = 0;
 	bool resizeRequested = false;
 
 	int activeLayer = 0;

@@ -133,8 +133,7 @@ class EditorSystem {
 				auto result = std::format_to_n(editorState.saveFileName, sizeof(editorState.saveFileName) - 1, "{}", context.tileMap.FileName());
 				*result.out = '\0';
 				fieldsFilled = true;
-				editorState.resizeCols = context.tileMap.Cols();
-				editorState.resizeRows = context.tileMap.Rows();
+
 			}
 
 			if ((savePressed || editorState.saveRequested) && !leftDown) {
@@ -417,24 +416,49 @@ class EditorSystem {
 
 
 		void ResizeMap(EditorContext& context) {
-			int cols = editorState.resizeCols;
-			int rows = editorState.resizeRows;
+			const int left = editorState.resizeLeft;
+			const int right = editorState.resizeRight;
+			const int top = editorState.resizeTop;
+			const int bottom = editorState.resizeBottom;
+			const int oldCols = context.tileMap.Cols();
+			const int oldRows = context.tileMap.Rows();
+			const int cols = oldCols + left + right;
+			const int rows = oldRows + top + bottom;
+
 
 			if (cols < 1 || rows < 1 || cols > TileMap::maxMapSize || rows > TileMap::maxMapSize) {
 				editorState.message = "Size must be  1-" + std::to_string(TileMap::maxMapSize) + ", skip (will be change in future update to chunks)";
 				return;
 			}
 
-			else if (cols == context.tileMap.Cols() && rows == context.tileMap.Rows()) {
-				editorState.message = "Same size,skipped";
+			else if (left == 0 && right == 0 && top == 0 && bottom == 0) {
+				editorState.message = "Nothing to resize";
+				return;
+			}
+
+			const double tileWorldSize = context.tileMap.TileWorldSize();
+			int outside = 0;
+			for (const auto& entry : context.placed) {
+				double newX = entry.x + left * tileWorldSize;
+				double newY = entry.y + top * tileWorldSize;
+
+				if (newX < 0 || newY < 0 || newX >= cols * tileWorldSize || newY >= rows * tileWorldSize) {
+					++outside;
+				}
+			}
+
+			if (outside > 0) {
+				editorState.message = std::to_string(outside) + " placed entites will be outside the map, move them or delte them";
 				return;
 			}
 
 			auto command = std::make_unique<ResizeCommand>();
-			command->oldCols = context.tileMap.Cols();
-			command->oldRows = context.tileMap.Rows();
+			command->oldCols = oldCols;
+			command->oldRows = oldRows;
 			command->newCols = cols;
 			command->newRows = rows;
+			command->offsetCol = left;
+			command->offsetRow = top;
 			command->fillId = editorState.selectedTileId;
 			const int layerCount = context.tileMap.LayerCount();
 			for (int layer = 0; layer < layerCount; ++layer) {
@@ -443,7 +467,16 @@ class EditorSystem {
 			command->Redo(context);
 			editorState.undoStack.push_back(std::move(command));
 			editorState.redoStack.clear();
-			editorState.message = "Resize to Cols: " + std::to_string(cols) + " x Rows: " + std::to_string(rows);
+
+			editorState.message = "Map " + std::to_string(oldCols) + " x " + std::to_string(oldRows)
+				+ " -> " + std::to_string(cols) + " x " + std::to_string(rows);
+			if (left != 0 || top != 0) {
+				editorState.message += std::format("  Lua coordinates: add x {:+.0f}, y {:+.0f}", left * tileWorldSize, top * tileWorldSize);
+			}
+			editorState.resizeLeft = 0;
+			editorState.resizeRight = 0;
+			editorState.resizeTop = 0;
+			editorState.resizeBottom = 0;
 		}
 
 
