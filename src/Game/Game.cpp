@@ -433,6 +433,20 @@ void Game::Update()
 	const double aiMs = (SDL_GetPerformanceCounter() - aiStart) * 1000.0 / SDL_GetPerformanceFrequency();
 	Uint64 movementPerformanceStart = SDL_GetPerformanceCounter();
 	movementSystem->Update(*registry, deltaTime, tileMap);
+	
+	//faded cells
+	const bool hasPlayer = registry->HasEntityWithTag("player");
+	double playerX = 0.0f;
+	double playerY = 0.0f;
+	if (hasPlayer) {
+		Entity player = registry->GetEntityByTag("player");
+		const auto& transform = player.GetComponent<TransformComponent>();
+		const auto& sprite = player.GetComponent<SpriteComponent>();
+		playerX = transform.position.x + sprite.width * transform.scale.x / 2.0f;
+		playerY = transform.position.y + sprite.height * transform.scale.y / 2.0f;
+	}
+	renderTileMapSystem->UpdateFade(deltaTime, tileMap, hasPlayer, playerX, playerY);
+
 	const double movementMsEnd = ((SDL_GetPerformanceCounter() - movementPerformanceStart) * 1000.0 / SDL_GetPerformanceFrequency());
 
 	animationSystem->Update(*registry);
