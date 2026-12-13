@@ -19,10 +19,9 @@ class RenderExperienceBarSystem
 	public:
 		RenderExperienceBarSystem() = default;
 
-		void Update(Registry& registry, SDL_Renderer* renderer, std::unique_ptr<AssetStore>& assetStore, const SDL_Rect& camera)
-		{
-			for (auto rawEntity : registry.Raw().view<ProgressionComponent, TransformComponent, SpriteComponent>())
-			{
+		void Update(Registry& registry, SDL_Renderer* renderer, std::unique_ptr<AssetStore>& assetStore, const SDL_Rect& camera){
+			captions.Trim();
+			for (auto rawEntity : registry.Raw().view<ProgressionComponent, TransformComponent, SpriteComponent>()){
 				Entity entity(rawEntity, &registry);
 
 				const auto& transform = entity.GetComponent<TransformComponent>();
@@ -51,8 +50,8 @@ class RenderExperienceBarSystem
 				int levelWidth = 0;
 				int experienceWidth = 0;
 				int textHeight = 0;
-				BarText::Measure(assetStore, levelText, levelWidth, textHeight);
-				BarText::Measure(assetStore, experienceText, experienceWidth, textHeight);
+				const BarText::Caption* levelCaption = captions.Get(renderer, assetStore, levelText);
+				const BarText::Caption* experienceCaption = captions.Get(renderer, assetStore, experienceText);
 
 				int barWidth = BarWidth;
 				const int requiredWidth = experienceWidth + 2 * (TextPadding + levelWidth + Gap);
@@ -88,8 +87,8 @@ class RenderExperienceBarSystem
 				//both captions sit inside the bar: the level against the left edge, the
 				//experience total in the middle. The bar is wide enough that they don't
 				//collide until the numbers get very long.
-				BarText::DrawLeftAligned(renderer, assetStore, levelText, experienceBarBackRectangle, TextPadding);
-				BarText::DrawCentered(renderer, assetStore, experienceText, experienceBarBackRectangle);
+				BarText::DrawLeftAligned(renderer, levelCaption, experienceBarBackRectangle, TextPadding);
+				BarText::DrawCentered(renderer, experienceCaption, experienceBarBackRectangle);
 			}
 		}
 
@@ -101,6 +100,8 @@ class RenderExperienceBarSystem
 
 		static constexpr SDL_Color BarColor = { 144, 238, 144, 255 };			//light green
 		static constexpr SDL_Color BackgroundColor = { 128, 128, 128, 255 };	//same gray the health/mana bars use
+
+		BarText::CaptionCache captions;
 };
 
 #endif // !RENDEREXPERIENCEBARSYSTEM_H

@@ -69,4 +69,20 @@ Abilities =
 			end
 		end,
 	},
+
+	kryska =
+	{
+		mana_cost = 100,
+		cooldown_seconds = 8.0,
+		cast_sound = "",
+		buff_seconds = 5,
+		buff = 
+		{ 
+			attack = 80, 
+			speed = 100 
+		},
+		on_cast = function(caster, target_x, target_y, ability)
+			apply_buff(caster, "kryska", ability.buff, ability.buff_seconds)
+		end,
+	},
 }

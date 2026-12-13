@@ -41,6 +41,27 @@ Items = {
 		bag = "common",
 	},
 
+	catsino_sword = 
+	{
+		name = "Gambling Sword",
+		tag = "weapon",
+		icon = "catsino-sword",
+		bonuses = {attack = 10},
+		weapon = 
+			{ 
+				min_damage = 1,
+				max_damage = 400,
+				projectile_texture = "catsino-sword-bullet",
+                projectile_speed = 500,
+				shots_per_second = 2.0,
+				range_tiles = 5.5,
+				shot_sound = "sword-swing",
+				pellet_count = 1,
+				spread_degrees = 0
+			},
+		bag = "legendary",
+	},
+
 	taiga_sword = 
 	{
 		name = "Taiga Sword",
@@ -131,6 +152,26 @@ Items = {
 			max_damage = 160,
 			texture = "iron-sword-bullet",
 			cast_sound = "goblin-idle-1"
+		}
+	},
+
+	mefedron_ability = 
+	{
+		name = "Chudy Twarog (mefedron z targowka)",
+		tag = "special_ability",
+        icon = "mefedron",
+		bonuses = { defense = 20, attack = 40 },
+		bag = "mefedron",
+		ability = "kryska",
+		ability_stats = 
+		{
+			buff_seconds = 6,
+			buff = 
+			{ 
+				dexterity = 80,
+				speed = 100
+			},
+			cast_sound = "kryska-sound"
 		}
 	},
 

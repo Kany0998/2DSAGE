@@ -226,6 +226,54 @@ class ScriptSystem
 			//roll_damage(caster, min, max): rolled and scaled by the caster's attack, like weapon shots
 			lua.set_function("roll_damage", [this](Entity caster, int minDamage, int maxDamage) {return RollScaledDamage(caster, minDamage, maxDamage, rng);});
 
+			//apply_buff(caster, source, { attack = 50, speed = 20 }, seconds)
+			//a recast with the same source refreshes that buff instead of stacking a second one
+			lua.set_function("apply_buff", [](Entity caster, const std::string& source, sol::table stats, double seconds) {
+				if (!caster.IsAlive()) {
+					Logger::Err("apply_buff: the caster is not alive");
+					return;
+				}
+				if (seconds <= 0.0) {
+					Logger::Warn("apply_buff: " + source + ": seconds must be above 0, skipped");
+					return;
+				}
+
+				ActiveBuff buff;
+				buff.source = source;
+				buff.secondsLeft = seconds;
+
+				for (const auto& [statKey, statValue] : stats) {
+					if (statKey.get_type() != sol::type::string) {
+						continue;
+					}
+					std::string statName = statKey.as<std::string>();
+					int statIndex = SkillFromLuaName(statName);
+
+					if (statIndex == -1) {
+						Logger::Warn("apply_buff: " + source + ": unknown stat '" + statName + "', skipped");
+						continue;
+					}
+					if (statValue.get_type() != sol::type::number) {
+						Logger::Warn("apply_buff: " + source + ": '" + statName + "' is not a number, skipped");
+						continue;
+					}
+					buff.amount[statIndex] = statValue.as<int>();
+				}
+
+				if (!caster.HasComponent<BuffComponent>()) {
+					caster.AddComponent<BuffComponent>();
+				}
+				auto& buffs = caster.GetComponent<BuffComponent>().buffs;
+
+				for (auto& existing : buffs) {
+					if (existing.source == source) {
+						existing = buff;		//refresh: new time and amounts
+						return;
+					}
+				}
+				buffs.push_back(buff);
+				});
+
 			//spawn_projectile{owner, x, y, velocity_x, velocity_y, damage, range_tiles | lifetime_seconds, texture}
 			lua.set_function("spawn_projectile", [&registry, &assetStore, &tileMap](sol::table args) {
 					sol::optional<Entity> owner = args["owner"];
@@ -267,6 +315,8 @@ class ScriptSystem
 				Logger::Err("get_player_center: your player do not contain some of this components : transform , sprite");
 				return std::make_tuple(0.0f, 0.0f, false);
 				});
+
+
 		}
 
 		void Update(Registry& registry, double deltaTime, int ellapsedTime)

@@ -50,6 +50,7 @@ class AudioSystem;
 class ActivationSystem;
 class RenderEditorGUISystem;
 class EditorSystem;
+class BuffSystem;
 
 
 enum class GameState {
@@ -67,6 +68,7 @@ class Game
 		bool editorMode;
 		GameState gameState = GameState::Playing;
 		bool levelHadEnemies = false;
+		bool levelHadShrek = false;
 		bool restartRequested = false;
 		bool audioReady = false;     //false = no audio device, the game runs silently
 		SDL_Window* window;
@@ -147,6 +149,7 @@ class Game
 		std::unique_ptr<RenderEditorGUISystem> renderEditorGUISystem;
 		std::unique_ptr<PlacedSpawner> placedSpawner;
 		std::unique_ptr<EditorContext> editorContext;
+		std::unique_ptr<BuffSystem> buffSystem;
 
 
 	public:

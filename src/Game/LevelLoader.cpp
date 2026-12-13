@@ -18,6 +18,7 @@
 #include "../Components/ExperienceRewardComponent.h"
 #include "../Components/MovementTypeComponent.h"
 #include "../Components/PushableComponent.h"
+#include "../Components/AlwaysActiveComponent.h"
 #include "../Components/AIComponent.h"
 #include "../Components/BackpackComponent.h"
 #include "../Components/EquipmentComponent.h"
@@ -569,6 +570,13 @@ Entity LevelLoader::CreateEntityFromTable(const sol::table& entity, const std::u
 		if (pushable != sol::nullopt)
 		{
 			newEntity.AddComponent<PushableComponent>();
+		}
+
+		//AlwaysActive
+		sol::optional<sol::table> alwaysActive = entity["components"]["always_active"];
+		if (alwaysActive != sol::nullopt)
+		{
+			newEntity.AddComponent<AlwaysActiveComponent>();
 		}
 
 		//AIComponent

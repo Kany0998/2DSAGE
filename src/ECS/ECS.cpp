@@ -50,7 +50,7 @@ Entity Registry::CreateEntity()
 	entt::entity handle = enttRegistry.create();
 	Entity entity(handle, this);
 
-	Logger::Log("Entity created with ID: " + std::to_string(entity.GetId()));
+	//Logger::Log("Entity created with ID: " + std::to_string(entity.GetId()));
 
 	return entity;
 }
@@ -80,7 +80,7 @@ void Registry::Update()
 
 		enttRegistry.destroy(handle);
 
-		Logger::Log("Entity destroyed with ID: " + std::to_string(entity.GetId()));
+		//Logger::Log("Entity destroyed with ID: " + std::to_string(entity.GetId()));
 	}
 	entitiesToBeKilled.clear();
 }

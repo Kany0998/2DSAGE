@@ -1,7 +1,7 @@
 #include "InventoryRules.h"
 #include "../Logger/Logger.h"
 
-void InventoryRules::RebuildBonuses(AttributesComponent& attributes, const EquipmentComponent& equipment, const ItemDatabase& items)
+void InventoryRules::RebuildBonuses(AttributesComponent& attributes, const EquipmentComponent& equipment, const ItemDatabase& items, const BuffComponent* buffs)
 {
     for (int i = 0; i < Skill_Count; i++) {
         attributes.bonus[i] = 0;
@@ -19,6 +19,14 @@ void InventoryRules::RebuildBonuses(AttributesComponent& attributes, const Equip
 
         for (int i = 0; i < Skill_Count; i++) {
             attributes.bonus[i] += definition->bonus[i];
+        }
+    }
+
+    if (buffs != nullptr) {
+        for (const auto& buff : buffs->buffs) {
+            for (int i = 0; i < Skill_Count; ++i) {
+                attributes.bonus[i] += buff.amount[i];
+            }
         }
     }
 }

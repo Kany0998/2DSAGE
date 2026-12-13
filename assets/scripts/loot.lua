@@ -5,6 +5,10 @@ LootBags = {
     legendary = { texture = "legendary-loot-bag", rank = 4, lifetime_seconds = 60, drop_sound = "bag-drop",
                   announce_image = "legendary-loot-banner", announce_seconds = 4, announce_scale = 8,
                   announce_sound = "legendary-aura" },
+    mefedron  = { texture = "mefedron", rank = 5, lifetime_seconds = 200, drop_sound = "bag-drop",
+                  announce_image = "mefedron-banner", announce_seconds = 4, announce_scale = 8,
+                  announce_sound = "legendary-aura" },
+    
 }
 
 LootTables = {
@@ -50,6 +54,14 @@ LootTables = {
         { item = "sawanna_shield", chance = 0.15 },
         { item = "golden_amulet", chance = 0.05 },
         { item = "horse_trinket", chance = 0.03 }
+    },
+
+    catsino_table = {
+        { item = "catsino_sword", chance = 1.00 }
+    },
+
+    chudy_table = {
+        { item = "mefedron_ability", chance = 1.00 }
     },
 }
 

@@ -1,5 +1,6 @@
 #include "ItemDatabase.h"
 #include "../Logger/Logger.h"
+#include "../Components/AttributesComponent.h"
 #include <utility>
 
 void ItemDatabase::Load(sol::state& lua, const std::string& path) {
@@ -53,13 +54,7 @@ void ItemDatabase::Load(sol::state& lua, const std::string& path) {
 			for (const auto& [statKey, statValue] : *bonuses) {
 				std::string statName = statKey.as<std::string>();
 
-				int statIndex = -1;
-				for (int i = 0; i < Skill_Count; i++) {
-					if (statName == SkillLuaNames[i]) {
-						statIndex = i;
-						break;
-					}
-				}
+				int statIndex = SkillFromLuaName(statName);
 
 				if (statIndex == -1) {
 					Logger::Warn("items: " + id + ": unknown bonus '" + statName + "', skipped");

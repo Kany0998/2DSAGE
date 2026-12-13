@@ -2,6 +2,7 @@
 #define  ATTRIBUTESCOMPONENT_H
 
 #include <iterator>
+#include <string>
 
 // Every attribute an entity has, in the order the character sheet lists them. Used as the
 // index into AttributesComponent's base/bonus arrays and ProgressionComponent's spentPoints,
@@ -51,5 +52,15 @@ struct AttributesComponent
 		return base[stat] + bonus[stat]; 
 	}
 };
+
+inline int SkillFromLuaName(const std::string& name)
+{
+	for (int i = 0; i < Skill_Count; i++) {
+		if (name == SkillLuaNames[i]) {
+			return i;
+		}
+	}
+	return -1;
+}
 
 #endif // ! ATTRIBUTESCOMPONENT_H

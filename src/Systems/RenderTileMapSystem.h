@@ -148,9 +148,9 @@ class RenderTileMapSystem {
 		double focusY = 0.0;
 		std::unordered_set<int> fadedCells;			// cell indices of the crown the player is under
 		static constexpr double fadeTime = 0.2;
-		static constexpr double fadeRadius = 8.0;	// in tiles
-		static constexpr int minAlpha = 80;
-		static constexpr int maxFadedCells = 400;
+		static constexpr double fadeRadius = 20.0;	// in tiles
+		static constexpr int minAlpha = 10;
+		static constexpr int maxFadedCells = 2000;
 
 
 		static bool IsAboveCell(const TileMap& tileMap, int col, int row) {

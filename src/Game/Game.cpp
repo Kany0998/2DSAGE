@@ -27,6 +27,7 @@
 #include "../Systems/LootSystem.h"
 #include "../Systems/AudioSystem.h"
 #include "../Systems/ActivationSystem.h"
+#include "../Systems/BuffSystem.h"
 #include "../Editor/RenderEditorGUISystem.h"
 #include "../Editor/EditorSystem.h"
 #include "../Components/TransformComponent.h"
@@ -288,6 +289,7 @@ void Game::Setup()
 	projectileLifeCycleSystem = std::make_unique<ProjectileLifeCycleSystem>();
 	renderTextSystem = std::make_unique<RenderTextSystem>();
 	renderHealthBarSystem = std::make_unique<RenderHealthBarSystem>();
+	buffSystem = std::make_unique<BuffSystem>();
 	healthRegenerationSystem = std::make_unique<HealthRegenerationSystem>();
 	renderManaBarSystem = std::make_unique<RenderManaBarSystem>();
 	manaRegenerationSystem = std::make_unique<ManaRegenerationSystem>();
@@ -321,6 +323,8 @@ void Game::Setup()
 	loader.LoadLevel(lua, registry, assetStore, tileMap, itemDatabase, lootDatabase, renderer, 1);
 	placedSpawner->LoadPlaced();
 	levelHadEnemies = !registry->GetEntitiesByGroup("enemies").empty();		//check if enemies exist
+	levelHadShrek = registry->HasEntityWithTag("shrek");
+
 	pathBenchmark = PathBenchmarkSettings::Load(lua, tileMap);
 	Logger::Log("Routes size: " + std::to_string(pathBenchmark.routes.size()));
 	Logger::Log("Number of runs: " + std::to_string(pathBenchmark.runs));
@@ -354,6 +358,7 @@ void Game::RestartLevel() {
 	loader.LoadLevel(lua, registry, assetStore, tileMap, itemDatabase, lootDatabase, renderer, 1);
 	placedSpawner->LoadPlaced();
 	levelHadEnemies = !registry->GetEntitiesByGroup("enemies").empty();
+	levelHadShrek = registry->HasEntityWithTag("shrek");
 
 	audioSystem->PlayMusic(lua["Level"]["music"].get_or(std::string("")));
 	audioSystem->StartAmbience(LevelAmbience::Load(lua));
@@ -406,7 +411,8 @@ void Game::Update()
 			gameState = GameState::Dead;
 		}
 
-		else if (levelHadEnemies && registry->GetEntitiesByGroup("enemies").empty()) {
+		else if (levelHadEnemies && registry->GetEntitiesByGroup("enemies").empty() 
+			|| (levelHadShrek && !registry->HasEntityWithTag("shrek"))) {
 			gameState = GameState::Victory;
 		}
 	}
@@ -423,6 +429,7 @@ void Game::Update()
 
 	// invoke all the systems to update
 	lootSystem->Update(deltaTime);
+	buffSystem->Update(*registry, deltaTime, itemDatabase);
 	audioSystem->Update();
 	keyboardControlSystem->Update(*registry);
 
@@ -506,7 +513,7 @@ void Game::Update()
 	progressionSystem->Update(*registry);
 	scriptSystem->Update(*registry, deltaTime, SDL_GetTicks());
 	
-
+	Logger::Err("deltaTime: " + std::to_string(deltaTime));
 }
 
 void Game::Render()
@@ -730,6 +737,9 @@ void Game::Destroy()
 	//still alive - AssetStore otherwise wouldn't be destroyed until Game's own
 	//destructor runs, which happens after SDL_Quit()/TTF_Quit() below.
 	assetStore.reset();
+	renderHealthBarSystem.reset();
+	renderManaBarSystem.reset();
+	renderExperienceBarSystem.reset();
 
 	//If sound was played we destory it at the end
 	if (audioReady) {

@@ -9,6 +9,7 @@
 #include "../Components/SpriteComponent.h"
 #include "../Components/RigidBodyComponent.h"
 #include "../Components/HealthComponent.h"
+#include "../Components/AlwaysActiveComponent.h"
 #include "../Utils/EntityGeometry.h"
 #include "../Logger/Logger.h"
 #include <vector>
@@ -63,6 +64,15 @@ class ActivationSystem {
 				if (!enemy.HasComponent<TransformComponent>() || !enemy.HasComponent<SpriteComponent>()) {
 					continue;
 				}
+
+				if (enemy.HasComponent<AlwaysActiveComponent>()) {
+					if (!enemy.HasComponent<ActiveComponent>()) {
+						enemy.AddComponent<ActiveComponent>();
+					}
+
+					continue;
+				}
+
 				const glm::vec2 enemyCenter = EntityCenter(enemy.GetComponent<TransformComponent>(), enemy.GetComponent<SpriteComponent>());
 				const glm::vec2 distance = playerCenter - enemyCenter;
 				const double distanceSq = distance.x * distance.x + distance.y * distance.y;

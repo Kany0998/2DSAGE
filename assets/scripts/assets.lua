@@ -8,6 +8,7 @@ return {
 	{type = "texture", id = "tilemap-texture-day",   file = "./assets/tilemaps/jungle.png"},
 	{type = "texture", id = "tilemap-texture-night", file = "./assets/tilemaps/jungle-night.png"},
 	{type = "texture", id = "tilemap-texture-test", file = "./assets/tilemaps/Map_tiles.png"},
+	{type = "texture", id = "tilemap-cookie-jam", file = "./assets/tilemaps/cookie_tiles.png"},
 
 	-- units and props
 	{type = "texture", id = "chopper-texture", file = "./assets/images/chopper-spritesheet.png"},
@@ -37,6 +38,15 @@ return {
 	{type = "texture", id = "goblin-boss-spin-attack",   file = "./assets/images/enemies/bosses/goblin-boss-spin-attack.png"},
 
 
+	--cookie
+	{type = "texture", id = "twarog-chudy-idle",   file = "./assets/images/enemies/cookie/Twarog_chudy_idle.png"},
+	{type = "texture", id = "twarog-chudy-attack",   file = "./assets/images/enemies/cookie/Twarog_chudy_attack.png"},
+	{type = "texture", id = "catson-attack",   file = "./assets/images/enemies/cookie/catson_attack.png"},
+	{type = "texture", id = "catson-idle",   file = "./assets/images/enemies/cookie/catson_idle.png"},
+	{type = "texture", id = "shrek-idle",   file = "./assets/images/enemies/cookie/shrek_idle.png"},
+	{type = "texture", id = "shrek-attack",   file = "./assets/images/enemies/cookie/shrek_attack.png"},
+
+
 	-- projectiles (enemies)
 	{type = "texture", id = "bullet-texture",    file = "./assets/images/bullet.png"},
 	{type = "texture", id = "desert-goblin-bullet",    file = "./assets/images/enemies/goblins/desert-goblin-bullet.png"},
@@ -59,6 +69,12 @@ return {
 	{type = "texture", id = "sawanna-sword",    file = "./assets/images/weapons/sawanna-sword.png"},
 	{type = "texture", id = "sawanna-sword-bullet", file = "./assets/images/weapons/sawanna-sword-bullet.png"},
 
+	{type = "texture", id = "catsino-sword",    file = "./assets/images/weapons/cat-sword.png"},
+	{type = "texture", id = "catsino-sword-bullet", file = "./assets/images/weapons/cat-sword-bullet.png"},
+
+	{type = "texture", id = "widly", file = "./assets/images/weapons/widly.png"},
+	{type = "texture", id = "widly-bullet", file = "./assets/images/weapons/widly.png", facing_degrees = 315.0},
+
 
 	-- special abilites and it's bullets
 	{type = "texture", id = "black-shield",  file = "./assets/images/ability/shield/black-shield.png"},
@@ -72,6 +88,8 @@ return {
 
 	{type = "texture", id = "sawanna-shield",  file = "./assets/images/ability/shield/sawanna-shield.png"},
 	{type = "texture", id = "sawanna-shield-shot", file = "./assets/images/ability/shield/sawanna-shield-shot.png", facing_degrees = 45.0},
+
+	{type = "texture", id = "mefedron",  file = "./assets/images/ability/shield/mefedron.png"},
 
 	-- helms
 	{type = "texture", id = "black-helm",    file = "./assets/images/armor/helm/black-helm.png"},
@@ -113,6 +131,7 @@ return {
 	{type = "texture", id = "epic-loot-bag",   file = "./assets/images/loot_bags/epic-loot-bag.png"},
 	{type = "texture", id = "legendary-loot-bag",   file = "./assets/images/loot_bags/legendary-loot-bag.png"},
 	{type = "texture", id = "legendary-loot-banner",   file = "./assets/images/loot_bags/legendary-loot-banner.png"},
+	{type = "texture", id = "mefedron-banner",   file = "./assets/images/loot_bags/mefedron-announce.png"},
 
 
 	--sound making sprites (campfire, etc.)
@@ -146,6 +165,8 @@ return {
 	{type = "sound", id = "goblin-idle-1",    file = "./assets/sounds/goblin-idle-1.wav"},
 	{type = "sound", id = "goblin-idle-2",    file = "./assets/sounds/goblin-idle-2.wav"},
 	{type = "sound", id = "goblin-idle-3",    file = "./assets/sounds/goblin-idle-3.wav"},
+	{type = "sound", id = "kryska-sound",    file = "./assets/sounds/kryska-sound.wav"},
+	{type = "sound", id = "cat-sound",    file = "./assets/sounds/cat-sound.wav"},
 
 
 	-- music

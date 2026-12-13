@@ -16,10 +16,9 @@ class RenderManaBarSystem
 public:
 	RenderManaBarSystem() = default;
 
-	void Update(Registry& registry, SDL_Renderer* renderer, std::unique_ptr<AssetStore>& assetStore, const SDL_Rect& camera)
-	{
-		for (auto rawEntity : registry.Raw().view<ManaComponent, TransformComponent, SpriteComponent>())
-		{
+	void Update(Registry& registry, SDL_Renderer* renderer, std::unique_ptr<AssetStore>& assetStore, const SDL_Rect& camera){
+		captions.Trim();
+		for (auto rawEntity : registry.Raw().view<ManaComponent, TransformComponent, SpriteComponent>()){
 			Entity entity(rawEntity, &registry);
 
 			const auto& transform = entity.GetComponent<TransformComponent>();
@@ -44,7 +43,9 @@ public:
 			//caption would be clipped
 			int textWidth = 0;
 			int textHeight = 0;
-			BarText::Measure(assetStore, manaText, textWidth, textHeight);
+
+
+			const BarText::Caption* caption = captions.Get(renderer, assetStore, manaText);
 
 			int manaBarWidth = BarWidth;
 			if (textWidth + 2 * TextPadding > manaBarWidth)
@@ -78,7 +79,7 @@ public:
 			SDL_SetRenderDrawColor(renderer, manaBarColor.r, manaBarColor.g, manaBarColor.b, 255);
 			SDL_RenderFillRect(renderer, &manaBarRectangle);
 
-			BarText::DrawCentered(renderer, assetStore, manaText, manaBarBackRectangle);
+			BarText::DrawCentered(renderer, caption, manaBarBackRectangle);
 		}
 	}
 
@@ -86,6 +87,7 @@ private:
 	static constexpr int BarWidth = 70;		//matches RenderHealthBarSystem so the two stack evenly
 	static constexpr int BarHeight = 12;
 	static constexpr int TextPadding = 3;
+	BarText::CaptionCache captions;
 };
 
 

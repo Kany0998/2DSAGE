@@ -9,10 +9,13 @@ else
 	map_texute_asset_id = "tilemap-texture-night"
 end
 
-map_texute_asset_id = "tilemap-texture-test"
+map_texute_asset_id = "tilemap-cookie-jam"
 
 local goblin_boss = dofile("./assets/scripts/goblin_boss.lua")
 local enemies = dofile("./assets/scripts/enemies.lua")
+local twarog = dofile("./assets/scripts/twarog.lua")
+local catson = dofile("./assets/scripts/catsino.lua")
+local shrek = dofile("./assets/scripts/shrek.lua")
 local obstacles = dofile("./assets/scripts/obstacles.lua")
 
 
@@ -20,11 +23,11 @@ local obstacles = dofile("./assets/scripts/obstacles.lua")
 -- Each island has 4 batch centres (the centre of a circle, in world pixels).
 local ISLANDS = 
 {
-	{ make = enemies.desert_goblin,  difficulty = 1, centres = { {x = 1600, y = 350}, {x = 1200, y = 1800}, {x = 2300, y = 2200}, {x = 2000, y = 1300} } },
-	{ make = enemies.taiga_goblin,   difficulty = 2, centres = { {x = 5700, y = 700}, {x = 6700, y = 1000}, {x = 6800, y = 2000}, {x = 5500, y = 2500}, {x = 4700, y = 2100}, {x = 5500, y = 1800}, {x = 5000, y = 3000}, {x = 4000, y = 3000} } },
-	{ make = enemies.sawanna_goblin, difficulty = 3, centres = { {x = 9500, y = 4400}, {x = 8700, y = 5300}, {x = 9700, y = 6000}, {x = 10000, y = 5000} } },	
+	{ make = enemies.desert_goblin,  difficulty = 1, centres = { {x = 1232 * 4, y = 4800 * 4}, {x = 1840 * 4, y = 5280 * 4}, {x = 2560 * 4, y = 4800 * 4}, {x = 2528 * 4, y = 3392 * 4} } },
+	--{ make = enemies.taiga_goblin,   difficulty = 2, centres = { {x = 5700, y = 700}, {x = 6700, y = 1000}, {x = 6800, y = 2000}, {x = 5500, y = 2500}, {x = 4700, y = 2100}, {x = 5500, y = 1800}, {x = 5000, y = 3000}, {x = 4000, y = 3000} } },
+	--{ make = enemies.sawanna_goblin, difficulty = 3, centres = { {x = 9500, y = 4400}, {x = 8700, y = 5300}, {x = 9700, y = 6000}, {x = 10000, y = 5000} } },	
 }
-local BATCH = { min = 4, max = 6, radius = 300 }
+local BATCH = { min = 30, max = 100, radius = 2000 }
 
 --tables for level 1
 Level = {
@@ -52,20 +55,50 @@ Level = {
 
 	tilemap =
 	{
-		map_file = "./assets/tilemaps/neweditor.map",
+		map_file = "./assets/tilemaps/Cookie.map",
 		texture_asset_id = map_texute_asset_id,
 		mapNumRows = 20,
 		mapNumCols = 25,
 		tileSize = 16,
-		tileScale = 6.0,
+		tileScale = 4.0,
 
 		tile_properties =
 		{
-			[0] = {tile_id = 33, blocks_ground = true, blocks_flying = false, blocks_projectiles = false, speed_multiplier = 1.0, friction = 1.00, acceleration = 100, step_sound = "footstep-ice"},
-			[1] = {tile_id = 81, speed_multiplier = 1.0, friction = 0.50, acceleration = 250, step_sound = "footstep-ice"},
-			[2] = {tile_id = 9, speed_multiplier = 1.2},   -- plains
-			[3] = {tile_id = 38, speed_multiplier = 1.5},   -- stone bridge
-			[4] = {tile_id = 46, blocks_ground = true, blocks_projectiles = true},   -- boss arena walls
+			[0] = {tile_id = 27, speed_multiplier = 1.0, friction = 0.75, acceleration = 300, step_sound = "footstep-ice"},
+			[1] = {tile_id = 28, speed_multiplier = 1.0, friction = 0.75, acceleration = 300, step_sound = "footstep-ice"},
+			[2] = {tile_id = 29, speed_multiplier = 1.0, friction = 0.75, acceleration = 300, step_sound = "footstep-ice"},
+			[3] = {tile_id = 35, speed_multiplier = 1.0, friction = 0.75, acceleration = 300, step_sound = "footstep-ice"},
+			[4] = {tile_id = 36, speed_multiplier = 1.0, friction = 0.75, acceleration = 300, step_sound = "footstep-ice"},
+			[5] = {tile_id = 37, speed_multiplier = 1.0, friction = 0.75, acceleration = 300, step_sound = "footstep-ice"},
+			[6] = {tile_id = 43, speed_multiplier = 1.0, friction = 0.75, acceleration = 300, step_sound = "footstep-ice"},
+			[7] = {tile_id = 44, speed_multiplier = 1.0, friction = 0.75, acceleration = 300, step_sound = "footstep-ice"},
+			[8] = {tile_id = 45, speed_multiplier = 1.0, friction = 0.75, acceleration = 300, step_sound = "footstep-ice"},
+			[9] = {tile_id = 54, speed_multiplier = 1.0, friction = 0.75, acceleration = 300, step_sound = "footstep-ice"},
+			[10] = {tile_id = 55, speed_multiplier = 1.0, friction = 0.75, acceleration = 300, step_sound = "footstep-ice"},
+			[11] = {tile_id = 62, speed_multiplier = 1.0, friction = 0.75, acceleration = 300, step_sound = "footstep-ice"},
+			[12] = {tile_id = 63, speed_multiplier = 1.0, friction = 0.75, acceleration = 300, step_sound = "footstep-ice"},
+
+			[13] = {tile_id = 75, speed_multiplier = 1.8},
+			[14] = {tile_id = 76, speed_multiplier = 1.8},
+			[15] = {tile_id = 77, speed_multiplier = 1.8},
+			[16] = {tile_id = 83, speed_multiplier = 1.8},
+			[17] = {tile_id = 84, speed_multiplier = 1.8},
+			[18] = {tile_id = 85, speed_multiplier = 1.8},
+			[19] = {tile_id = 91, speed_multiplier = 1.8},
+			[20] = {tile_id = 92, speed_multiplier = 1.8},
+			[21] = {tile_id = 93, speed_multiplier = 1.8},
+			[22] = {tile_id = 118, speed_multiplier = 1.8},
+			[23] = {tile_id = 119, speed_multiplier = 1.8},
+			[24] = {tile_id = 126, speed_multiplier = 1.8},
+			[25] = {tile_id = 127, speed_multiplier = 1.8},
+
+			[26] = {tile_id = 239, blocks_ground = true},
+			[27] = {tile_id = 168, blocks_ground = true, blocks_projectiles = true},
+			[28] = {tile_id = 192, blocks_ground = true, blocks_projectiles = true},
+			[29] = {tile_id = 193, blocks_ground = true, blocks_projectiles = true},
+			[30] = {tile_id = 187, blocks_ground = true, blocks_projectiles = true},
+			[31] = {tile_id = 214, blocks_ground = true, blocks_projectiles = true},
+			[32] = {tile_id = 233, blocks_ground = true, blocks_projectiles = true},
 		},
 	},
 
@@ -98,7 +131,7 @@ Level = {
 			{
 				transform =
 				{
-					position = {x = 594, y = 500},
+					position = {x = 5312, y = 22272},
 					scale = {x = 4.0, y = 4.0},
 					rotation = 0.0 --deg
 				},
@@ -148,11 +181,11 @@ Level = {
 				},
 				attributes =
 				{
-					attack = 10,
-					defense = 1,
+					attack = 100,
+					defense = 1000,
 					wisdom = 10,
 					vitality = 10,
-					speed = 80,
+					speed = 100,
 					dexterity = 60
 				},
 				sounds =
@@ -202,7 +235,7 @@ Level = {
 					capacity = 30,			--0 means unlimited
 					items = 
 					{
-						"golden_ring"
+						"golden_ring", "catsino_sword"
 					}
 				},
 				equipment =
@@ -228,7 +261,7 @@ Level = {
 				},
 			}
 		},
-		goblin_boss.make(3070, 7366),
+		--goblin_boss.make(3070, 7366),
 		{
 			--campfire
 			group = "obstacles",
@@ -308,9 +341,9 @@ SimulationSettings =
 
 FlankingSettings =
 {
-    enable = true,
+    enable = false,
     penalty_tiles_cost = 4.0,
-    ignore_radius_tiles = 5,
+    ignore_radius_tiles = 2,
 }
 
 --map in pixels
@@ -452,14 +485,18 @@ local CRATES = {
 	{ x = 1724, y = 5520 },
 }
 
-for _, p in ipairs(CRATES) do
-	table.insert(Level.entities, obstacles.make_crate(p.x, p.y))
-end
+--for _, p in ipairs(CRATES) do
+	--table.insert(Level.entities, obstacles.make_crate(p.x, p.y))
+--end
 
 Level.placeables = {
     { id = "desert_goblin",  label = "Desert goblin",  make = enemies.desert_goblin,  difficulty = 1 },
     { id = "taiga_goblin",   label = "Taiga goblin",   make = enemies.taiga_goblin,   difficulty = 2 },
     { id = "sawanna_goblin", label = "Sawanna goblin", make = enemies.sawanna_goblin, difficulty = 3 },
+    { id = "twarog", label = "Twarog Chudy", make = twarog.twarog_chudy},
+    { id = "catson", label = "Catsino Cat", make = catson.catson_make},
+    { id = "goblin_boss", label = "Goblin Boss", make = goblin_boss.make},
+    { id = "shrek", label = "Shrek", make = shrek.make},
     { id = "crate",          label = "Crate",          make = obstacles.make_crate },
 }
 Level.placed_file = "level1_placed.lua"
