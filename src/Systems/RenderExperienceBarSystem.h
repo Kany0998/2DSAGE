@@ -47,11 +47,11 @@ class RenderExperienceBarSystem
 				//text must start after the level caption ends, which works out as
 				//width >= centred + 2 * (padding + level + gap). High levels push the
 				//experience numbers into the thousands, so this does get exercised.
-				int levelWidth = 0;
-				int experienceWidth = 0;
-				int textHeight = 0;
 				const BarText::Caption* levelCaption = captions.Get(renderer, assetStore, levelText);
 				const BarText::Caption* experienceCaption = captions.Get(renderer, assetStore, experienceText);
+
+				const int levelWidth = BarText::Width(levelCaption);
+				const int experienceWidth = BarText::Width(experienceCaption);
 
 				int barWidth = BarWidth;
 				const int requiredWidth = experienceWidth + 2 * (TextPadding + levelWidth + Gap);

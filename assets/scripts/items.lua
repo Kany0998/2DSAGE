@@ -22,23 +22,65 @@ Items = {
 
 	desert_sword = 
 	{
-		name = "Desert Sword",
+		name = "Forest Sword",
 		tag = "weapon",
 		icon = "desert-sword",
 		bonuses = {attack = 5},
 		weapon = 
 			{ 
-				min_damage = 50,
-				max_damage = 90,
+				min_damage = 40,
+				max_damage = 80,
 				projectile_texture = "desert-sword-bullet",
                 projectile_speed = 500,
 				shots_per_second = 2.0,
-				range_tiles = 3.5,
+				range_tiles = 5.5,
 				shot_sound = "sword-swing",
 				pellet_count = 1,
 				spread_degrees = 0
 			},
 		bag = "common",
+	},
+
+	cactus_sword = 
+	{
+		name = "Cactus Sword",
+		tag = "weapon",
+		icon = "cactus-sword",
+		bonuses = {vitality = 10},
+		weapon = 
+			{ 
+				min_damage = 50,
+				max_damage = 100,
+				projectile_texture = "cactus-bullet",
+                projectile_speed = 500,
+				shots_per_second = 2.0,
+				range_tiles = 5.5,
+				shot_sound = "sword-swing",
+				pellet_count = 1,
+				spread_degrees = 0
+			},
+		bag = "cactus",
+	},
+
+	widly = 
+	{
+		name = "Widly",
+		tag = "weapon",
+		icon = "widly",
+		bonuses = {speed = 10},
+		weapon = 
+			{ 
+				min_damage = 150,
+				max_damage = 180,
+				projectile_texture = "widly-bullet",
+                projectile_speed = 300,
+				shots_per_second = 2.0,
+				range_tiles = 7.5,
+				shot_sound = "sword-swing",
+				pellet_count = 1,
+				spread_degrees = 0
+			},
+		bag = "legendary",
 	},
 
 	catsino_sword = 
@@ -50,7 +92,7 @@ Items = {
 		weapon = 
 			{ 
 				min_damage = 1,
-				max_damage = 400,
+				max_damage = 300,
 				projectile_texture = "catsino-sword-bullet",
                 projectile_speed = 500,
 				shots_per_second = 2.0,
@@ -75,7 +117,7 @@ Items = {
 				projectile_texture = "taiga-sword-bullet",
                 projectile_speed = 500,
 				shots_per_second = 2.0,
-				range_tiles = 3.5,
+				range_tiles = 5.5,
 				shot_sound = "sword-swing",
 				pellet_count = 2,
 				spread_degrees = 10.0
@@ -85,7 +127,7 @@ Items = {
 
 	sawanna_sword = 
 	{
-		name = "Sawanna Sword",
+		name = "Swamp Sword",
 		tag = "weapon",
 		icon = "sawanna-sword",
 		bonuses = {vitality = 6},
@@ -96,7 +138,7 @@ Items = {
 				projectile_texture = "sawanna-sword-bullet",
                 projectile_speed = 500,
 				shots_per_second = 2.0,
-				range_tiles = 3.5,
+				range_tiles = 5.5,
 				shot_sound = "sword-swing",
 				pellet_count = 3,
 				spread_degrees = 12.0
@@ -131,16 +173,16 @@ Items = {
 			max_damage = 200,
 			range_tiles = 2,
 			texture = "black-shield-shot",
-			cast_sound = "goblin-idle-3"
+			cast_sound = ""
 		}	
 	},
 
-	legendary_shield = 
+	radial_spell = 
 	{
-		name = "Legendary Shield",
+		name = "Spell of pain",
 		tag = "special_ability",
-        icon = "black-shield",
-		bonuses = { defense = 55, attack = 60 },
+        icon = "radial-spell",
+		bonuses = { wisdom = 30 },
 		bag = "legendary",
 		ability = "radial_burst",
 		ability_stats = 
@@ -148,10 +190,10 @@ Items = {
 			mana_cost = 100,
 			shot_count = 30,
 			shot_speed = 200,
-			min_damage = 160,
-			max_damage = 160,
-			texture = "iron-sword-bullet",
-			cast_sound = "goblin-idle-1"
+			min_damage = 40,
+			max_damage = 50,
+			texture = "radial-spell-bullet",
+			cast_sound = ""
 		}
 	},
 
@@ -169,15 +211,37 @@ Items = {
 			buff = 
 			{ 
 				dexterity = 80,
-				speed = 100
+				speed = 50
 			},
 			cast_sound = "kryska-sound"
 		}
 	},
 
+	taco_ability = 
+	{
+		name = "Taco",
+		tag = "special_ability",
+        icon = "taco",
+		bonuses = { defense = 10, attack = 30 },
+		bag = "legendary",
+		ability = "kryska",
+		ability_stats = 
+		{
+			mana_cost = 400,
+			buff_seconds = 6,
+			cooldown_seconds = 15.0,
+			buff = 
+			{ 
+				vitality = 2000,
+				speed = 50
+			},
+			cast_sound = "taco-eat"
+		}
+	},
+
 	desert_shield = 
 	{ 
-		name = "Desert Shield",
+		name = "Forest Shield",
 		tag = "special_ability",
         icon = "desert-shield",
 		bonuses = { speed = 10},
@@ -219,7 +283,7 @@ Items = {
 
 	sawanna_shield = 
 	{ 
-		name = "Sawanna Shield",
+		name = "Swamp Shield",
 		tag = "special_ability",
         icon = "sawanna-shield",
 		bonuses = { wisdom = 5, vitality = 5},
@@ -250,11 +314,29 @@ Items = {
 
 	desert_helm = 
 	{ 
-		name = "Desert Helm",
+		name = "Forest Helm",
 		tag = "helm",
 		icon = "desert-helm",
         bonuses = { dexterity = 5, defense = 3 },
 		bag = "common"
+	},
+
+	cactus_helm = 
+	{ 
+		name = "Cactus Helm",
+		tag = "helm",
+		icon = "cactus-helm",
+        bonuses = { vitality = 8, defense = 4 },
+		bag = "cactus"
+	},
+
+	taco_helm = 
+	{ 
+		name = "Taco hat",
+		tag = "helm",
+		icon = "taco-helm",
+        bonuses = { vitality = 25},
+		bag = "legendary"
 	},
 
 	taiga_helm = 
@@ -268,7 +350,7 @@ Items = {
 
 	sawanna_helm = 
 	{ 
-		name = "Sawanna Helm",
+		name = "Swamp Helm",
 		tag = "helm",
 		icon = "sawanna-helm",
         bonuses = { dexterity = 10, defense = 8, vitality = 10 },
@@ -286,11 +368,20 @@ Items = {
 
 	desert_chest = 
 	{ 
-		name = "Desert Chest",
+		name = "Forest Chest",
 		tag = "chest",
 		icon = "desert-chest",
         bonuses = { defense = 5 },
 		bag = "common"
+	},
+
+	cactus_chest = 
+	{ 
+		name = "Cactus Chest",
+		tag = "chest",
+		icon = "cactus-chest",
+        bonuses = { vitality = 15 },
+		bag = "cactus"
 	},
 
 	taiga_chest = 
@@ -304,7 +395,7 @@ Items = {
 
 	sawanna_chest = 
 	{ 
-		name = "Sawanna Chest",
+		name = "Swamp Chest",
 		tag = "chest",
 		icon = "sawanna-chest",
         bonuses = { defense = 20 },
@@ -322,11 +413,20 @@ Items = {
 
 	desert_legs = 
 	{ 
-		name = "Desert Legs",
+		name = "Forest Legs",
 		tag = "legs",
 		icon = "desert-legs",
         bonuses = { dexterity = 2, speed = 2 },
 		bag = "common"
+	},
+
+	cactus_legs = 
+	{ 
+		name = "Cactus Legs",
+		tag = "legs",
+		icon = "cactus-legs",
+        bonuses = { dexterity = 3, speed = 3 },
+		bag = "cactus"
 	},
 
 	taiga_legs = 
@@ -340,7 +440,7 @@ Items = {
 
 	sawanna_legs = 
 	{ 
-		name = "Sawanna Legs",
+		name = "Swamp Legs",
 		tag = "legs",
 		icon = "sawanna-legs",
         bonuses = { dexterity = 10, speed = 10 },
@@ -358,11 +458,20 @@ Items = {
 
 	desert_boots = 
 	{ 
-		name = "Desert Boots",
+		name = "Forest Boots",
 		tag = "feet",
 		icon = "desert-boots",
         bonuses = { wisdom = 2, speed = 2 },
 		bag = "common"
+	},
+
+	cactus_boots = 
+	{ 
+		name = "Cactus Boots",
+		tag = "feet",
+		icon = "cactus-boots",
+        bonuses = { wisdom = 4, dexterity = 4 },
+		bag = "cactus"
 	},
 
 	taiga_boots = 
@@ -376,7 +485,7 @@ Items = {
 
 	sawanna_boots = 
 	{ 
-		name = "Sawanna Boots",
+		name = "Swamp Boots",
 		tag = "feet",
 		icon = "sawanna-boots",
         bonuses = { wisdom = 10, speed = 6 },

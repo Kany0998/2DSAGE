@@ -7,6 +7,9 @@
 --   below 50%   + prongs: parallel bullets at the player, no spread, prongs_gap apart
 -- During a special the boss stands still and the emitter is paused.
 -- Angry (from angry_below, like the goblin boss): walks faster and closer, every bullet flies faster.
+-- Summon (from summon_below, once): sawanna goblins appear on a circle around him.
+
+local enemies = dofile("./assets/scripts/enemies.lua")
 
 local WIDTH = 31	-- sprite frame px
 local HEIGHT = 25
@@ -23,9 +26,9 @@ local BOSS = {
 	angry_below = 0.50,
 
 	-- movement and basic shot, calm and angry
-	calm_speed = 100,
+	calm_speed = 50,
 	calm_stop = 3,			-- tiles
-	angry_speed = 200,
+	angry_speed = 120,
 	angry_stop = 1,
 	shot_velocity = { x = 300, y = 0 },	-- basic emitter shot; only its length matters when aiming
 	angry_bullet_speed_factor = 1.5,	-- applied to the basic shot and to every special bullet
@@ -61,6 +64,12 @@ local BOSS = {
 	prongs_damage = { min = 150, max = 220 },
 
 	bullet_range_tiles = 14,
+
+	-- summon, once, the first frame at or below summon_below health
+	summon_below = 0.50,
+	summon_count = 4,
+	summon_tiles = 3,			-- how far from his centre they appear
+	summon_difficulty = 3,		-- enemies.lua DIFFICULTY (1 - 3)
 }
 
 local boss_state = {}	-- one entry per boss, by entity id; local = reset on every load
@@ -215,18 +224,37 @@ local function next_turn(entity, state, ratio, engaged)
 end
 
 
+local function summon(entity)
+	if spawn_entity == nil then
+		print("shrek: spawn_entity is not bound in C++ yet, nothing summoned")
+		return
+	end
+
+	local boss_x, boss_y = get_center(entity)
+	local distance = BOSS.summon_tiles * TILE
+
+	for i = 0, BOSS.summon_count - 1 do
+		local angle = i * (2 * math.pi / BOSS.summon_count)
+		local x = boss_x + math.cos(angle) * distance
+		local y = boss_y + math.sin(angle) * distance
+		spawn_entity(enemies.sawanna_goblin(x, y, BOSS.summon_difficulty))
+	end
+end
+
+
 local function update(entity, delta_time, elapsed_ms)
 	local id = entity:get_id()
 	local state = boss_state[id]
 
 	if state == nil then
-		state = { attack = "basic", attack_left = BOSS.basic_duration, shot_left = 0, rotation = 0, after_rest = "special", last_special = nil, angry = false }
+		state = { attack = "basic", attack_left = BOSS.basic_duration, shot_left = 0, rotation = 0, after_rest = "special", last_special = nil, angry = false, summoned = false }
 		boss_state[id] = state
 	end
 
 	local hp, max_hp = get_health(entity)
 	local ratio = hp / math.max(max_hp, 1)
 	local engaged = player_in_range(entity)
+
 
 	-- angry phase, triggered once on the first frame at or below angry_below
 	if not state.angry and ratio <= BOSS.angry_below then
@@ -235,6 +263,13 @@ local function update(entity, delta_time, elapsed_ms)
 		set_ai_movement(entity, BOSS.angry_speed, BOSS.angry_stop)
 		set_projectile_velocity(entity, BOSS.shot_velocity.x * factor, BOSS.shot_velocity.y * factor)
 	end
+
+	-- summon, triggered once on the first frame at or below summon_below
+	if not state.summoned and ratio <= BOSS.summon_below then
+		state.summoned = true
+		summon(entity)
+	end
+
 	local speed_factor = state.angry and BOSS.angry_bullet_speed_factor or 1
 
 	-- end of the turn first, so a turn never fires one volley too many on its last frame
@@ -267,6 +302,7 @@ local function update(entity, delta_time, elapsed_ms)
 	end
 end
 
+local detection_range = 40
 
 -- x, y is the centre (what the editor's placeables pass)
 local function make(x, y)
@@ -292,7 +328,7 @@ local function make(x, y)
 				texture_asset_id = "shrek-idle",
 				width = WIDTH,
 				height = HEIGHT,
-				layer = 3,
+				layer = 8,
 				fixed = false,
 				src_rect_x = 0,
 				src_rect_y = 0,
@@ -353,7 +389,7 @@ local function make(x, y)
 			},
 			ai =
 			{
-				detection_range = 12,
+				detection_range = detection_range,
 				stop_distance = BOSS.calm_stop,
 				leash_range = 150,
 				move_speed = BOSS.calm_speed,
@@ -366,6 +402,7 @@ local function make(x, y)
 				[0] = update,
 			},
 			loot = { table = "goblin_boss" },
+			boss_music = { music = "shrek-fight", engage_tiles = detection_range },
 		}
 	}
 end

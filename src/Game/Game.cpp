@@ -161,51 +161,28 @@ void Game::ProccessInput()
 					break;                       // ImGui is typing: no game shortcuts
 				}
 
-				if(sdlEvent.key.keysym.sym == SDLK_ESCAPE){
-					isRunning = false;
-				}
-
 				if (sdlEvent.key.keysym.sym == SDLK_x){
 					isDebug = !isDebug;
 				}
 
-				if (sdlEvent.key.keysym.sym == controls.editor) {
-					editorMode = !editorMode;
-
-					if (!editorMode) {
-						Game::mapWidth = static_cast<int>(tileMap.Cols() * tileMap.TileWorldSize());
-						Game::mapHeight = static_cast<int>(tileMap.Rows() * tileMap.TileWorldSize());
-						for (auto rawEntity : registry->Raw().view <AIComponent>()) {
-							Entity entity(rawEntity, registry.get());
-							auto& enemyAI = entity.GetComponent<AIComponent>();
-							EnterAIState(enemyAI, enemyAI.state);
-						}
+				if (sdlEvent.key.keysym.sym == SDLK_ESCAPE) {
+					if (editorMode) {
+						SetEditorMode(false);              //in the editor Esc only leaves the editor
 					}
-					
-
-					
-					if (audioReady) {
-						//get channels count
-						int channelCount = Mix_AllocateChannels(-1);
-						// int channel = 1 make everything silent except ambience loop
-						// int channel = 0 make everything silent
-						for (int channel = 1; channel < channelCount; ++channel) {
-							if (editorMode) {
-								Mix_Pause(channel);
-							}
-							else {
-								Mix_Resume(channel);
-							}
-						}
+					else {
+						exitWindowOpen = !exitWindowOpen;  //second Esc closes the window again
 					}
-
 				}
 
-				if (sdlEvent.key.keysym.sym == SDLK_r && gameState != GameState::Playing) {
+				if (sdlEvent.key.keysym.sym == controls.editor) {
+					SetEditorMode(!editorMode);
+				}
+
+				if (sdlEvent.key.keysym.sym == SDLK_r && gameState != GameState::Playing && !exitWindowOpen) {
 					restartRequested = true;
 				}
 
-				if (sdlEvent.key.keysym.sym == SDLK_p) {
+				if (sdlEvent.key.keysym.sym == SDLK_p && !exitWindowOpen) {
 					if (gameState == GameState::Playing) {
 						gameState = GameState::Paused;
 					}
@@ -312,7 +289,7 @@ void Game::Setup()
 	
 
 	//create bindings between c++ and lua
-	scriptSystem->CreateLuaBindings(lua, *registry, *assetStore, tileMap);
+	scriptSystem->CreateLuaBindings(lua, *registry, *assetStore, tileMap, eventBus, registry, itemDatabase, lootDatabase);
 
 	//Load first level
 	LevelLoader loader;
@@ -334,7 +311,7 @@ void Game::Setup()
 	flankingSettings = FlankingSettings::Load(lua);
 	audioSettings = AudioSettings::Load(lua);
 	audioSystem = std::make_unique<AudioSystem>(*registry, *assetStore, audioSettings, camera, tileMap, lootDatabase, eventBus, audioStats, audioReady);
-	audioSystem->PlayMusic(lua["Level"]["music"].get_or(std::string("")));
+	audioSystem->StartLevelMusic(lua["Level"]["music"].get_or(std::string("")));
 	audioSystem->StartAmbience(LevelAmbience::Load(lua));
 
 	previousFrameCounter = SDL_GetPerformanceCounter();
@@ -360,7 +337,7 @@ void Game::RestartLevel() {
 	levelHadEnemies = !registry->GetEntitiesByGroup("enemies").empty();
 	levelHadShrek = registry->HasEntityWithTag("shrek");
 
-	audioSystem->PlayMusic(lua["Level"]["music"].get_or(std::string("")));
+	audioSystem->StartLevelMusic(lua["Level"]["music"].get_or(std::string("")));
 	audioSystem->StartAmbience(LevelAmbience::Load(lua));
 
 	//back to playing
@@ -414,10 +391,18 @@ void Game::Update()
 		else if (levelHadEnemies && registry->GetEntitiesByGroup("enemies").empty() 
 			|| (levelHadShrek && !registry->HasEntityWithTag("shrek"))) {
 			gameState = GameState::Victory;
+			const std::string levelMusic = lua["Level"]["music"].get_or(std::string(""));
+			if (levelMusic.empty()) {
+				audioSystem->StopMusic(2.0);
+			}
+			else {
+				audioSystem->PlayMusic(levelMusic, true);
+			}
 		}
 	}
 
-	if (gameState != GameState::Playing) {
+
+	if (gameState != GameState::Playing || exitWindowOpen) {
 		return;
 	}
 
@@ -430,7 +415,7 @@ void Game::Update()
 	// invoke all the systems to update
 	lootSystem->Update(deltaTime);
 	buffSystem->Update(*registry, deltaTime, itemDatabase);
-	audioSystem->Update();
+	audioSystem->Update(deltaTime);
 	keyboardControlSystem->Update(*registry);
 
 	activationSystem->Update(*registry, deltaTime, simulationSettings, tileMap);
@@ -512,8 +497,6 @@ void Game::Update()
 	manaRegenerationSystem->Update(*registry, deltaTime);
 	progressionSystem->Update(*registry);
 	scriptSystem->Update(*registry, deltaTime, SDL_GetTicks());
-	
-	Logger::Err("deltaTime: " + std::to_string(deltaTime));
 }
 
 void Game::Render()
@@ -683,7 +666,30 @@ void Game::Render()
 		renderGUISystem->Update(*registry, camera, isDebug, tileMap);
 	}
 
-	if (gameState != GameState::Playing) {
+	if (exitWindowOpen) {
+		ImGui::SetNextWindowPos(ImVec2(windowWidth / 2.0f, windowHeight / 2.0f), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
+		ImGui::Begin("##exitprompt", nullptr,
+			ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove |
+			ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings);
+
+		ImGui::SetWindowFontScale(3.0f);
+		ImGui::Text("EXIT GAME?");
+
+		ImGui::SetWindowFontScale(1.5f);
+		ImGui::Text("Esc to go back");
+
+		if (ImGui::Button("Exit", ImVec2(140, 0))) {
+			isRunning = false;            //the main loop ends, Destroy() runs as before
+		}
+		ImGui::SameLine();
+		if (ImGui::Button("Back", ImVec2(140, 0))) {
+			exitWindowOpen = false;
+		}
+
+		ImGui::End();
+	}
+
+	else if (gameState != GameState::Playing) {
 		const char* title = "VICTORY";
 		const char* hint = "Press R to restart";
 
@@ -751,4 +757,37 @@ void Game::Destroy()
 	SDL_DestroyWindow(window);
 	TTF_Quit();
 	SDL_Quit();
+}
+
+
+void Game::SetEditorMode(bool on)
+{
+	editorMode = on;
+
+	if (!editorMode) {
+		Game::mapWidth = static_cast<int>(tileMap.Cols() * tileMap.TileWorldSize());
+		Game::mapHeight = static_cast<int>(tileMap.Rows() * tileMap.TileWorldSize());
+		for (auto rawEntity : registry->Raw().view <AIComponent>()) {
+			Entity entity(rawEntity, registry.get());
+			auto& enemyAI = entity.GetComponent<AIComponent>();
+			EnterAIState(enemyAI, enemyAI.state);
+		}
+	}
+
+
+
+	if (audioReady) {
+		//get channels count
+		int channelCount = Mix_AllocateChannels(-1);
+		// int channel = 1 make everything silent except ambience loop
+		// int channel = 0 make everything silent
+		for (int channel = 1; channel < channelCount; ++channel) {
+			if (editorMode) {
+				Mix_Pause(channel);
+			}
+			else {
+				Mix_Resume(channel);
+			}
+		}
+	}
 }

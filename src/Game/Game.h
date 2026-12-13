@@ -86,6 +86,9 @@ class Game
 		double movementTimeMaxMs = 0.0;
 		double collisionTimeSumMs = 0.0;
 		double collisionTimeMaxMs = 0.0;
+		bool exitWindowOpen = false;     //Esc in the game: "EXIT GAME?" window, the game stands still
+
+		void SetEditorMode(bool on);
 
 		sol::state lua;
 

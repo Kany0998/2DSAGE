@@ -130,7 +130,7 @@ local function make(x, y)
 					texture_asset_id = "goblin-boss-walk",
 					width = 32,
 					height = 32,
-					layer  = 3,
+					layer  = 8,
 					fixed = false,
 					src_rect_x = 0,
 					src_rect_y = 0
@@ -190,9 +190,9 @@ local function make(x, y)
 				},
 				ai =
 				{
-					detection_range = 8,
+					detection_range = 20,
 					stop_distance = BOSS.calm_stop,
-					leash_range = 20,
+					leash_range = 140,
 					move_speed = BOSS.calm_speed,
 					patrol_radius = 3,   -- tiles, measured from the spawn point
 					patrol_pause = 2.0  -- seconds to wait after reaching a point

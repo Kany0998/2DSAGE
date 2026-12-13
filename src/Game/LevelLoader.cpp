@@ -13,6 +13,7 @@
 #include "../Components/ManaComponent.h"	
 #include "../Components/ProjectileComponent.h"
 #include "../Components/TextLabelComponent.h"
+#include "../Components/BossMusicComponent.h"
 #include "../Components/ScriptComponent.h"
 #include "../Components/ProgressionComponent.h"
 #include "../Components/ExperienceRewardComponent.h"
@@ -577,6 +578,16 @@ Entity LevelLoader::CreateEntityFromTable(const sol::table& entity, const std::u
 		if (alwaysActive != sol::nullopt)
 		{
 			newEntity.AddComponent<AlwaysActiveComponent>();
+		}
+
+		//BossMusic
+		sol::optional<sol::table> bossMusic = entity["components"]["boss_music"];
+		if (bossMusic != sol::nullopt)
+		{
+			newEntity.AddComponent<BossMusicComponent>(
+				(*bossMusic)["music"].get_or(std::string("")),
+				(*bossMusic)["engage_tiles"].get_or(12.0)
+			);
 		}
 
 		//AIComponent

@@ -72,7 +72,7 @@ Abilities =
 
 	kryska =
 	{
-		mana_cost = 100,
+		mana_cost = 250,
 		cooldown_seconds = 8.0,
 		cast_sound = "",
 		buff_seconds = 5,

@@ -30,7 +30,7 @@ set(IMGUI_SOURCES
 add_executable(2DSAGE
     ${PROJECT_SOURCES}
     ${IMGUI_SOURCES}
- "src/Components/ManaComponent.h" "src/Systems/RenderManaBarSystem.h" "src/Components/AttributesComponent.h" "src/Systems/ManaRegenerationSystem.h" "src/Systems/HealthRegenerationSystem.h" "src/Components/AlwaysActiveComponent.h" "src/Systems/BuffSystem.h" "src/Components/BuffComponent.h")
+ "src/Components/ManaComponent.h" "src/Systems/RenderManaBarSystem.h" "src/Components/AttributesComponent.h" "src/Systems/ManaRegenerationSystem.h" "src/Systems/HealthRegenerationSystem.h" "src/Components/AlwaysActiveComponent.h" "src/Systems/BuffSystem.h" "src/Components/BuffComponent.h" "src/Events/MusicEvent.h" "src/Components/BossMusicComponent.h")
 
 target_include_directories(2DSAGE PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/src"
@@ -117,7 +117,7 @@ if(SAGE_BUILD_ECS_BENCHMARK)
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/ecs_benchmark/NullLogger.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/ecs_benchmark/legacy/LegacyECS.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/ECS/ECS.cpp"
-     "src/Components/AlwaysActiveComponent.h" "src/Systems/BuffSystem.h" "src/Components/BuffComponent.h")
+     "src/Components/AlwaysActiveComponent.h" "src/Systems/BuffSystem.h" "src/Components/BuffComponent.h" "src/Events/MusicEvent.h" "src/Components/BossMusicComponent.h")
 
     target_include_directories(ecs_benchmark PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/src"

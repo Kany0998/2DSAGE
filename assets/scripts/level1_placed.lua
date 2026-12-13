@@ -1,6 +1,15 @@
 return {
 	{ prefab = "twarog", x = 5489, y = 22290 },
-	{ prefab = "desert_goblin", x = 5080, y = 20781 },
-	{ prefab = "desert_goblin", x = 5679, y = 20540 },
-	{ prefab = "desert_goblin", x = 5094, y = 20428 },
+	{ prefab = "shrek", x = 24941, y = 21803 },
+	{ prefab = "cactus_boss", x = 2396, y = 3371 },
+	{ prefab = "goblin_boss", x = 18010, y = 7918 },
+	{ prefab = "goblin_boss", x = 22502, y = 1973 },
+	{ prefab = "goblin_boss", x = 23426, y = 1385 },
+	{ prefab = "goblin_boss", x = 24065, y = 2722 },
+	{ prefab = "catson", x = 6733, y = 9579 },
+	{ prefab = "redneck", x = 22250, y = 13767 },
+	{ prefab = "goblin_boss", x = 20387, y = 5828 },
+	{ prefab = "goblin_boss", x = 18986, y = 5238 },
+	{ prefab = "goblin_boss", x = 28699, y = 4835 },
+	{ prefab = "goblin_boss", x = 24868, y = 3947 },
 }

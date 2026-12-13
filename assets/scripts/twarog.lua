@@ -46,7 +46,7 @@ local function make_twarog(kind, x, y)
 				texture_asset_id = twarog.texture,
 				width = WIDTH,
 				height = HEIGHT,
-				layer = 3, 
+				layer = 8, 
 				fixed = false,
 				src_rect_x = 0, 
 				src_rect_y = 0,
@@ -92,7 +92,7 @@ local function make_twarog(kind, x, y)
 				idle_max_seconds = 12,
 			},
 			projectile_emitter = {
-				projectile_velocity = { x = 800, y = 100 },
+				projectile_velocity = { x = 350, y = 100 },
 				projectile_duration = 10,
 				repeat_frequency = 0.4,
 				projectile_damage = twarog.damage,
@@ -100,8 +100,8 @@ local function make_twarog(kind, x, y)
 				attack_range = 10,
 				friendly = false,
 				projectile_texture = twarog.bullet,
-				pellet_count = 1,
-				spread_degrees = 0
+				pellet_count = 3,
+				spread_degrees = 40
 			},
 			movement_type = 
 			{ 
@@ -109,9 +109,9 @@ local function make_twarog(kind, x, y)
 			},
 			ai = 
 			{
-				detection_range = 16, 
+				detection_range = 15, 
 				stop_distance = 1.0, 
-				leash_range = 20,
+				leash_range = 140,
 				move_speed = 100, 
 				patrol_radius = 3, 
 				patrol_pause = 2.0,
@@ -120,6 +120,7 @@ local function make_twarog(kind, x, y)
 			{ 
 				table = twarog.loot 
 			},
+			boss_music = { music = "chudy-fight", engage_tiles = 15 },
 		}
 	}
 end

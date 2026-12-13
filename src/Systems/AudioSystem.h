@@ -7,6 +7,7 @@
 #include "../Components/SoundComponent.h"
 #include "../Components/ProgressionComponent.h"
 #include "../Components/RigidBodyComponent.h"
+#include "../Components/BossMusicComponent.h"
 #include "../AssetStore/AssetStore.h"
 #include "../Audio/AudioSettings.h"
 #include "../Audio/LevelAmbience.h"
@@ -23,6 +24,7 @@
 #include "../Events/AbilityCastEvent.h"
 #include "../Events/LevelUpEvent.h"
 #include "../Events/UISoundEvent.h"
+#include "../Events/MusicEvent.h"
 #include <SDL.h>
 #include <SDL_mixer.h>
 #include <glm/glm.hpp>
@@ -54,6 +56,7 @@ class AudioSystem {
 			eventBus->SubscribeToEvent<AbilityCastEvent>(this, &AudioSystem::OnSpacialAbilityCast);
 			eventBus->SubscribeToEvent<LevelUpEvent>(this, &AudioSystem::OnLevelUp);
 			eventBus->SubscribeToEvent<UISoundEvent>(this, &AudioSystem::OnUISound);
+			eventBus->SubscribeToEvent<MusicEvent>(this, &AudioSystem::OnMusic);
 		}
 
 		void OnLootDropped(LootDroppedEvent& event) {
@@ -70,6 +73,12 @@ class AudioSystem {
 		}
 
 		void OnEntityKilled(EntityKilledEvent& event) {
+			if (event.victim.HasComponent<BossMusicComponent>() &&
+				event.victim.GetComponent<BossMusicComponent>().musicId == currentMusicId) {
+				fightMusicOn = false;
+				ResumeLevelMusic();
+			}
+
 			if (!event.victim.HasComponent<SoundComponent>()) {
 				return;
 			}
@@ -138,6 +147,14 @@ class AudioSystem {
 			}
 
 			Play2D(it->second);
+		}
+
+		void OnMusic(MusicEvent& event) {
+			if (event.musicId.empty()) {
+				StopMusic(event.fadeSeconds);
+				return;
+			}
+			PlayMusic(event.musicId, event.resume);
 		}
 
 		//effect at a place in the world
@@ -214,9 +231,13 @@ class AudioSystem {
 		}
 
 		//level music
-		void PlayMusic(const std::string& musicId) {
+		void PlayMusic(const std::string& musicId, bool resume = false) {
 
 			if (!audioReady || musicId.empty()) {
+				return;
+			}
+
+			if (musicId == currentMusicId && Mix_PlayingMusic() && Mix_FadingMusic() != MIX_FADING_OUT) {
 				return;
 			}
 
@@ -225,8 +246,108 @@ class AudioSystem {
 				Logger::Warn("Audio: couldnt find the music: " + musicId);
 				return;
 			}
-			// loop forever fade in 1000ms
-			Mix_FadeInMusic(music, -1, 1000);
+
+			//the track playing now is about to be cut: note where it was
+			RememberMusicPosition();
+
+			double startSeconds = 0.0;
+			if (resume) {
+				auto it = musicPositions.find(musicId);
+				if (it != musicPositions.end()) {
+					startSeconds = it->second;
+				}
+			}
+
+			// loop forever, fade in 1000ms (SDL_mixer stops the current track first)
+			Mix_FadeInMusicPos(music, -1, 1000, startSeconds);
+			currentMusicId = musicId;
+		}
+
+		//called when a level starts or restarts: remembers which track is "the level's music"
+		void StartLevelMusic(const std::string& musicId) {
+			levelMusicId = musicId;
+			fightMusicOn = false;
+			outOfFightSeconds = 0.0;
+			musicPositions.clear();
+			PlayMusic(musicId);
+		}
+
+		//the level's music from where a fight cut it, or silence if the level has none
+		void ResumeLevelMusic() {
+			if (levelMusicId.empty()) {
+				StopMusic(1.0);
+				return;
+			}
+			PlayMusic(levelMusicId, true);
+		}
+
+		//fight music while the player is within a boss's range (the closest boss wins);
+		//the level music returns after MusicCalmSeconds out of every range
+		void UpdateBossMusic(double deltaTime) {
+			if (!registry.HasEntityWithTag("player")) {
+				return;
+			}
+			Entity player = registry.GetEntityByTag("player");
+			if (!player.HasComponent<TransformComponent>() || !player.HasComponent<SpriteComponent>()) {
+				return;
+			}
+			const glm::vec2 playerCenter = EntityCenter(player.GetComponent<TransformComponent>(), player.GetComponent<SpriteComponent>());
+
+			std::string fightMusic;
+			double closestDistance = 0.0;
+			for (auto rawEntity : registry.Raw().view<BossMusicComponent, TransformComponent, SpriteComponent>()) {
+				Entity boss(rawEntity, &registry);
+				const auto& bossMusic = boss.GetComponent<BossMusicComponent>();
+				const glm::vec2 bossCenter = EntityCenter(boss.GetComponent<TransformComponent>(), boss.GetComponent<SpriteComponent>());
+				const double distance = glm::length(bossCenter - playerCenter);
+
+				if (distance <= bossMusic.engageTiles * tileMap.TileWorldSize() &&
+					(fightMusic.empty() || distance < closestDistance)) {
+					fightMusic = bossMusic.musicId;
+					closestDistance = distance;
+				}
+			}
+
+			if (!fightMusic.empty()) {
+				outOfFightSeconds = 0.0;
+				fightMusicOn = true;
+				PlayMusic(fightMusic);		//asked every frame; PlayMusic keeps a track that already plays
+				return;
+			}
+
+			if (fightMusicOn) {
+				outOfFightSeconds += deltaTime;
+				if (outOfFightSeconds >= MusicCalmSeconds) {
+					fightMusicOn = false;
+					ResumeLevelMusic();
+				}
+			}
+		}
+
+
+		//fades the music out; 0 seconds stops it at once
+		void StopMusic(double fadeSeconds) {
+			if (!audioReady) {
+				return;
+			}
+			RememberMusicPosition();
+			Mix_FadeOutMusic(static_cast<int>(fadeSeconds * 1000.0));
+			currentMusicId.clear();
+		}
+
+		//stores where the current track is, so a later PlayMusic(id, true) can continue it
+		void RememberMusicPosition() {
+			if (currentMusicId.empty() || !Mix_PlayingMusic()) {
+				return;
+			}
+			Mix_Music* current = assetStore.GetMusic(currentMusicId);
+			if (current == nullptr) {
+				return;
+			}
+			const double position = Mix_GetMusicPosition(current);	//-1 when the format can't tell
+			if (position >= 0.0) {
+				musicPositions[currentMusicId] = position;
+			}
 		}
 
 		void StartAmbience(const LevelAmbience& newAmbience) {
@@ -266,10 +387,11 @@ class AudioSystem {
 		}
 
 		//every frame: keeps the music volume current
-		void Update() {
+		void Update(double deltaTime) {
 			if (!audioReady) {
 				return;
 			}
+			UpdateBossMusic(deltaTime);
 
 			const float wanted = audioSettings.music * audioSettings.master;
 
@@ -552,9 +674,15 @@ class AudioSystem {
 		bool audioReady = false;
 
 		LevelAmbience ambience;			//the current level's ambience
+		std::string currentMusicId;		//what PlayMusic started last, "" after StopMusic
 		std::mt19937 rng{ std::random_device{}() };
 		float appliedAmbienceVolume = -1.0f;
 		bool ambienceLoopPlaying = false;	//whether channel 0 holds the loop
+		std::unordered_map<std::string, double> musicPositions;		//where each track was left, in seconds
+		std::string levelMusicId;			//the level's own track, "" = none
+		bool fightMusicOn = false;			//a boss's music is playing
+		double outOfFightSeconds = 0.0;		//how long the player has been out of every boss's range
+		static constexpr double MusicCalmSeconds = 5.0;
 
 		AudioStats counting;		//the current second, still running
 		Uint32 statsSecondStart = 0;	//when the current second began

@@ -1,9 +1,9 @@
 2DSAGE - sound credits
 ======================
 One entry per sound file: file - title by author (source), link - licence.
-Only CC0, CC-BY or own sounds belong in this public repository. Sounds under
+Only CC0, CC-BY, CC-BY-SA or own sounds belong in this public repository. Sounds under
 licences that forbid redistributing the files themselves (e.g. Pixabay) must
-not be committed here. CC-BY sounds must also be credited in the game itself.
+not be committed here. CC-BY and CC-BY-SA sounds must also be credited in the game itself.
 All files were cut and/or converted to 16-bit 44.1 kHz WAV for the engine.
 
 --- CREDIT REQUIRED (CC BY) ---------------------------------------------------
@@ -19,6 +19,14 @@ bag-open.wav - "OpenBag.wav" by TriqyStudio (Freesound)
 legendary-aura.wav - "Mystic Rune Stinger - Viking Percussion Magic" by TommasoMotteran (Freesound)
     https://freesound.org/people/TommasoMotteran/sounds/868220/
     CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) - converted to 16-bit
+
+--- CREDIT REQUIRED, SHARE-ALIKE (CC BY-SA) -----------------------------------
+
+shrek-fight.ogg - "Undead Rising" by Matthew Pablo (OpenGameArt), Shrek boss fight music
+    https://opengameart.org/content/undead-rising
+    CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0/) - a 13-second part of
+    the track, converted to OGG; this edited file is shared under the same licence
+    Credit line the author asks for in games: "Music by Matthew Pablo - www.matthewpablo.com"
 
 --- CC0 (credit not required) -------------------------------------------------
 

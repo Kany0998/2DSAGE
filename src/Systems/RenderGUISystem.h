@@ -637,7 +637,6 @@ class RenderGUISystem
 			ImGui::Text("%-10s %6d", StatLabels[stat], attributes.Effective(stat));
 			if (bonus != 0) {
 				ImGui::SameLine();
-				ImGui::Text("[base %d, item %+d]", attributes.base[stat], bonus);
 				ImGui::Text("[base %d, bonus %+d]", attributes.base[stat], bonus);
 			}
 		}

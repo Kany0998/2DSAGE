@@ -21,7 +21,7 @@ enum class EditorTool {
 struct EditorState {
 	int selectedTileId = 0;					//first tile form the tilesheet
 	std::string selectedPrefab;				//slected entity
-	EditorTool tool = EditorTool::Paint;	//default tool paint(brush)
+	EditorTool tool = EditorTool::Place;	//default tool paint(brush)
 	int hoveredCol = -1;
 	int hoveredRow = -1;
 	double hoveredWorldX = 0.0;

@@ -40,12 +40,9 @@ public:
 			const std::string manaText = std::to_string(mana.manaPoints) + "/" + std::to_string(mana.maxManaPoints);
 
 			//same sizing rule as the health bar: a fixed width that only grows when the
-			//caption would be clipped
-			int textWidth = 0;
-			int textHeight = 0;
-
-
+			//caption would be clipper
 			const BarText::Caption* caption = captions.Get(renderer, assetStore, manaText);
+			const int textWidth = BarText::Width(caption);
 
 			int manaBarWidth = BarWidth;
 			if (textWidth + 2 * TextPadding > manaBarWidth)

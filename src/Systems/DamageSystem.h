@@ -146,8 +146,8 @@ class DamageSystem
 					auto& attributes = enemy.GetComponent<AttributesComponent>();
 
 					damgeTaken  -= attributes.Effective(Skill_Defense);
-					if (damgeTaken <= 0) {
-						damgeTaken = 1; //minimum damage taken is 1
+					if (damgeTaken < 10) {
+						damgeTaken = 10; //minimum damage taken is 10
 					}
 					
 				}

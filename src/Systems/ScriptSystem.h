@@ -9,6 +9,9 @@
 #include "../Components/AIComponent.h"
 #include "../Components/HealthComponent.h"
 #include "../Components/SpriteComponent.h"
+#include "../Game/LevelLoader.h"
+#include "../EventBus/EventBus.h"
+#include "../Events/MusicEvent.h"
 #include "../Utils/Projectile.h"
 #include "../Utils/EntityGeometry.h"
 #include "../TileMap/TileMap.h"
@@ -188,7 +191,9 @@ class ScriptSystem
 	public:
 		ScriptSystem() = default;
 
-		void CreateLuaBindings(sol::state& lua, Registry& registry, AssetStore& assetStore, const TileMap& tileMap)
+		void CreateLuaBindings(sol::state& lua, Registry& registry,
+			AssetStore& assetStore, const TileMap& tileMap, std::unique_ptr<EventBus>& eventBus,
+			const std::unique_ptr<Registry>& registryOwner, const ItemDatabase& itemDatabase, const LootDatabase& lootDatabase)
 		{
 			//Create the entity user type so lua knows what is
 			lua.new_usertype<Entity>(
@@ -212,6 +217,19 @@ class ScriptSystem
 			lua.set_function("set_ai_paused", SetEntityAIPaused);
 			lua.set_function("set_sprite_animation", SetSpriteAnimation);
 			lua.set_function("set_emitter_paused", SetEmitterPaused);
+			lua.set_function("play_music", [&eventBus](const std::string& musicId) {
+				if (musicId.empty()) {
+					Logger::Warn("play_music: no music id given (nil or \"\"), ignored - use stop_music to stop");
+					return;
+				}
+				eventBus->EmitEvent<MusicEvent>(musicId, 0.0);
+				});
+			lua.set_function("stop_music", [&eventBus](double fadeSeconds) {
+				eventBus->EmitEvent<MusicEvent>("", fadeSeconds);
+				});
+			lua.set_function("resume_music", [&eventBus](const std::string& musicId) {
+				eventBus->EmitEvent<MusicEvent>(musicId, 0.0, true);
+				});
 
 			lua.set_function("set_ai_movement", [&tileMap](Entity entity, double speed, double stopTiles) {
 				if (!entity.HasComponent<AIComponent>()) {
@@ -299,6 +317,12 @@ class ScriptSystem
 					}
 
 					SpawnProjectile(registry, assetStore, *owner, glm::vec2(x, y), velocity, damage, lifetimeMs, texture);
+				});
+
+			//spawn_entity(table): builds an entity from the same table as Level.entities
+			//(e.g. twarog.twarog_chudy(x, y)) while the game runs, and returns it
+			lua.set_function("spawn_entity", [&registryOwner, &tileMap, &itemDatabase, &lootDatabase](const sol::table& table) {
+				return LevelLoader::CreateEntityFromTable(table, registryOwner, tileMap, itemDatabase, lootDatabase);
 				});
 
 			lua.set_function("get_player_center", [&registry]() {

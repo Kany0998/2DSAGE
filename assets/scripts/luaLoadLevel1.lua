@@ -17,26 +17,68 @@ local twarog = dofile("./assets/scripts/twarog.lua")
 local catson = dofile("./assets/scripts/catsino.lua")
 local shrek = dofile("./assets/scripts/shrek.lua")
 local obstacles = dofile("./assets/scripts/obstacles.lua")
+local cactus_boss = dofile("./assets/scripts/cactus_boss.lua")
+local cacti = dofile("./assets/scripts/cactus_enemies.lua")
+local redneck = dofile("./assets/scripts/redneck.lua")
 
 
 -- One enemy type per island difficulty grows from island to island.
 -- Each island has 4 batch centres (the centre of a circle, in world pixels).
-local ISLANDS = 
+local ISLANDS =
 {
-	{ make = enemies.desert_goblin,  difficulty = 1, centres = { {x = 1232 * 4, y = 4800 * 4}, {x = 1840 * 4, y = 5280 * 4}, {x = 2560 * 4, y = 4800 * 4}, {x = 2528 * 4, y = 3392 * 4} } },
-	--{ make = enemies.taiga_goblin,   difficulty = 2, centres = { {x = 5700, y = 700}, {x = 6700, y = 1000}, {x = 6800, y = 2000}, {x = 5500, y = 2500}, {x = 4700, y = 2100}, {x = 5500, y = 1800}, {x = 5000, y = 3000}, {x = 4000, y = 3000} } },
-	--{ make = enemies.sawanna_goblin, difficulty = 3, centres = { {x = 9500, y = 4400}, {x = 8700, y = 5300}, {x = 9700, y = 6000}, {x = 10000, y = 5000} } },	
+	-- las: gobliny, start gracza
+	{ make = enemies.desert_goblin, difficulty = 1, centres = {
+		{x = 12000, y = 16416},  -- L1
+		{x = 16032, y = 16416},  -- L2
+		{x = 4512,  y = 19296},  -- L3
+		{x = 9504,  y = 19680},  -- L4
+		{x = 12384, y = 12384},  -- L5
+		{x = 12768, y = 19680},  -- L6
+		{x = 8544,  y = 13728},  -- L7
+		{x = 15456, y = 13664},  -- L8
+		{x = 4416, y = 15364},  -- L9
+		{x = 7000, y = 20000},  -- L10
+		{x = 18500, y = 13000},  -- L11
+	} },
+	-- pustynia: kaktusy
+	{ make = cacti.cactus, difficulty = 2, centres = {
+		{x = 2784, y = 6240},    -- P1
+		{x = 8352, y = 5472},    -- P2
+		{x = 4512, y = 12000},   -- P3
+		{x = 2976, y = 9120},    -- P4
+		{x = 10000, y = 10000},    -- P5
+	} },
+	-- tajga
+	{ make = enemies.taiga_goblin, difficulty = 2, centres = {
+		{x = 22560, y = 8544},   -- T1
+		{x = 16800, y = 7200},   -- T2
+		{x = 26976, y = 6432},   -- T3
+		{x = 18912, y = 9504},   -- T4
+		{x = 28128, y = 14496},  -- T5
+		{x = 27000, y = 11000},  -- T6
+	} },
+	-- bagno (Shrek)
+	{ make = enemies.sawanna_goblin, difficulty = 3, centres = {
+		{x = 23328, y = 19680},  -- B1
+		{x = 15840, y = 21408},  -- B2
+		{x = 18144, y = 19104},  -- B3
+		{x = 26208, y = 18912},  -- B4
+		{x = 20064, y = 21216},  -- B5
+	} },
+
+	{ make = enemies.desert_goblin, difficulty = 2, centres = {
+		{x = 22403, y = 13747},
+	} },
 }
-local BATCH = { min = 30, max = 100, radius = 2000 }
+local BATCH = { min = 30, max = 70, radius = 1600 }
 
 --tables for level 1
 Level = {
-	--Table of assets
 
 	assets = dofile("./assets/scripts/assets.lua"),
 
 	--map sounds
-	music = "",
+	music = "level-music",
 	ambience = 
 	{
 		loop = "",
@@ -131,7 +173,7 @@ Level = {
 			{
 				transform =
 				{
-					position = {x = 5312, y = 22272},
+					position = {x = 6031, y = 24082},
 					scale = {x = 4.0, y = 4.0},
 					rotation = 0.0 --deg
 				},
@@ -158,7 +200,8 @@ Level = {
 					is_loop = true,
 					only_when_moving = true,
 					attack = 
-					{						attack_texture_asset_id = "goblin-player-attack-texture", 
+					{
+						attack_texture_asset_id = "goblin-player-attack-texture", 
 						attack_frames = 1, 
 						attack_speed_rate = 4 
 					}
@@ -181,12 +224,12 @@ Level = {
 				},
 				attributes =
 				{
-					attack = 100,
-					defense = 1000,
-					wisdom = 10,
-					vitality = 10,
-					speed = 100,
-					dexterity = 60
+					attack = 50,
+					defense = 50,
+					wisdom = 80,
+					vitality = 150,
+					speed = 80,
+					dexterity = 50
 				},
 				sounds =
 				{
@@ -220,7 +263,7 @@ Level = {
 					skill_points = 0,
 					max_level = 100,
 					experience_base = 100,	--experience needed to clear level 1
-					experience_growth = 1.10	--each level costs 15% more than the one before
+					experience_growth = 1.20	--each level costs 15% more than the one before
 				},
 				movement_type =
 				{
@@ -232,10 +275,10 @@ Level = {
 				},
 				backpack = 
 				{
-					capacity = 30,			--0 means unlimited
+					capacity = 0,			--0 means unlimited
 					items = 
 					{
-						"golden_ring", "catsino_sword"
+						"golden_ring"
 					}
 				},
 				equipment =
@@ -261,7 +304,6 @@ Level = {
 				},
 			}
 		},
-		--goblin_boss.make(3070, 7366),
 		{
 			--campfire
 			group = "obstacles",
@@ -341,9 +383,9 @@ SimulationSettings =
 
 FlankingSettings =
 {
-    enable = false,
+    enable = true,
     penalty_tiles_cost = 4.0,
-    ignore_radius_tiles = 2,
+    ignore_radius_tiles = 4,
 }
 
 --map in pixels
@@ -351,7 +393,7 @@ map_width = Level.tilemap.mapNumCols * Level.tilemap.tileSize * Level.tilemap.ti
 map_height = Level.tilemap.mapNumRows * Level.tilemap.tileSize * Level.tilemap.tileScale
 
 
-stress_enemies = 0                      -- 0 = off; e.g. 500 or 2000 for the measurement
+stress_enemies = 0                     -- 0 = off; e.g. 500 or 2000 for the measurement
 
 local tile_world_size = Level.tilemap.tileSize * Level.tilemap.tileScale
 
@@ -493,10 +535,21 @@ Level.placeables = {
     { id = "desert_goblin",  label = "Desert goblin",  make = enemies.desert_goblin,  difficulty = 1 },
     { id = "taiga_goblin",   label = "Taiga goblin",   make = enemies.taiga_goblin,   difficulty = 2 },
     { id = "sawanna_goblin", label = "Sawanna goblin", make = enemies.sawanna_goblin, difficulty = 3 },
+	{ id = "redneck", label = "Redneck", make = redneck.make, difficulty = 3 },
     { id = "twarog", label = "Twarog Chudy", make = twarog.twarog_chudy},
     { id = "catson", label = "Catsino Cat", make = catson.catson_make},
     { id = "goblin_boss", label = "Goblin Boss", make = goblin_boss.make},
-    { id = "shrek", label = "Shrek", make = shrek.make},
-    { id = "crate",          label = "Crate",          make = obstacles.make_crate },
+	{ id = "cactus_boss", label = "Cactus Boss", make = cactus_boss.make },
+	{ id = "shrek", label = "Shrek", make = shrek.make},
 }
 Level.placed_file = "level1_placed.lua"
+
+debug_all_items = false
+if debug_all_items and Items ~= nil then
+	local all = {}
+	for id in pairs(Items) do
+		table.insert(all, id)
+	end
+	table.sort(all)
+	Level.entities[0].components.backpack.items = all
+end

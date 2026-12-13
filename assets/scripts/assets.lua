@@ -45,6 +45,11 @@ return {
 	{type = "texture", id = "catson-idle",   file = "./assets/images/enemies/cookie/catson_idle.png"},
 	{type = "texture", id = "shrek-idle",   file = "./assets/images/enemies/cookie/shrek_idle.png"},
 	{type = "texture", id = "shrek-attack",   file = "./assets/images/enemies/cookie/shrek_attack.png"},
+	{type = "texture", id = "cactus-boss-idle",   file = "./assets/images/enemies/cookie/cactus_boss_idle.png"},
+	{type = "texture", id = "cactus-boss-attack",   file = "./assets/images/enemies/cookie/cactus_boss_attack.png"},
+	{type = "texture", id = "cactus-idle",   file = "./assets/images/enemies/cookie/cactus_sprite.png"},
+	{type = "texture", id = "redneck-attack",   file = "./assets/images/enemies/cookie/redneck_attack.png"},
+	{type = "texture", id = "redneck-idle",   file = "./assets/images/enemies/cookie/redneck_idle.png"},
 
 
 	-- projectiles (enemies)
@@ -74,6 +79,9 @@ return {
 
 	{type = "texture", id = "widly", file = "./assets/images/weapons/widly.png"},
 	{type = "texture", id = "widly-bullet", file = "./assets/images/weapons/widly.png", facing_degrees = 315.0},
+	
+	{type = "texture", id = "cactus-sword", file = "./assets/images/weapons/cactus-sword.png"},
+	{type = "texture", id = "cactus-bullet", file = "./assets/images/weapons/cactus-spike-bullet.png"},
 
 
 	-- special abilites and it's bullets
@@ -90,12 +98,18 @@ return {
 	{type = "texture", id = "sawanna-shield-shot", file = "./assets/images/ability/shield/sawanna-shield-shot.png", facing_degrees = 45.0},
 
 	{type = "texture", id = "mefedron",  file = "./assets/images/ability/shield/mefedron.png"},
+	{type = "texture", id = "taco",  file = "./assets/images/ability/shield/taco.png"},
+
+	{type = "texture", id = "radial-spell",  file = "./assets/images/ability/shield/radial-spell.png"},
+	{type = "texture", id = "radial-spell-bullet",  file = "./assets/images/ability/shield/radial-spell-bullet.png"},
 
 	-- helms
 	{type = "texture", id = "black-helm",    file = "./assets/images/armor/helm/black-helm.png"},
 	{type = "texture", id = "desert-helm",    file = "./assets/images/armor/helm/desert-helm.png"},
 	{type = "texture", id = "taiga-helm",    file = "./assets/images/armor/helm/taiga-helm.png"},
 	{type = "texture", id = "sawanna-helm",    file = "./assets/images/armor/helm/sawanna-helm.png"},
+	{type = "texture", id = "cactus-helm",    file = "./assets/images/armor/helm/cactus-helm.png"},
+	{type = "texture", id = "taco-helm",    file = "./assets/images/armor/helm/mexican-hat.png"},
 
 
 	-- chests
@@ -103,6 +117,7 @@ return {
 	{type = "texture", id = "desert-chest",   file = "./assets/images/armor/chest/desert-chest.png"},
 	{type = "texture", id = "taiga-chest",   file = "./assets/images/armor/chest/taiga-chest.png"},
 	{type = "texture", id = "sawanna-chest",   file = "./assets/images/armor/chest/sawanna-chest.png"},
+	{type = "texture", id = "cactus-chest",   file = "./assets/images/armor/chest/cactus-chest.png"},
 
 
 	-- legs
@@ -110,6 +125,7 @@ return {
 	{type = "texture", id = "desert-legs",    file = "./assets/images/armor/legs/desert-legs.png"},
 	{type = "texture", id = "taiga-legs",    file = "./assets/images/armor/legs/taiga-legs.png"},
 	{type = "texture", id = "sawanna-legs",    file = "./assets/images/armor/legs/sawanna-legs.png"},
+	{type = "texture", id = "cactus-legs",    file = "./assets/images/armor/legs/cactus-legs.png"},
 
 
 	-- boots
@@ -117,6 +133,7 @@ return {
 	{type = "texture", id = "desert-boots",   file = "./assets/images/armor/feet/desert-boots.png"},
 	{type = "texture", id = "taiga-boots",   file = "./assets/images/armor/feet/taiga-boots.png"},
 	{type = "texture", id = "sawanna-boots",   file = "./assets/images/armor/feet/sawanna-boots.png"},
+	{type = "texture", id = "cactus-boots",   file = "./assets/images/armor/feet/cactus-boots.png"},
 
 
 	-- special-items
@@ -132,6 +149,8 @@ return {
 	{type = "texture", id = "legendary-loot-bag",   file = "./assets/images/loot_bags/legendary-loot-bag.png"},
 	{type = "texture", id = "legendary-loot-banner",   file = "./assets/images/loot_bags/legendary-loot-banner.png"},
 	{type = "texture", id = "mefedron-banner",   file = "./assets/images/loot_bags/mefedron-announce.png"},
+	{type = "texture", id = "legendary-gift",   file = "./assets/images/loot_bags/legendary-gift.png"},
+	{type = "texture", id = "cactus-loot-bag",   file = "./assets/images/loot_bags/cactus-loot-bag.png"},
 
 
 	--sound making sprites (campfire, etc.)
@@ -167,8 +186,13 @@ return {
 	{type = "sound", id = "goblin-idle-3",    file = "./assets/sounds/goblin-idle-3.wav"},
 	{type = "sound", id = "kryska-sound",    file = "./assets/sounds/kryska-sound.wav"},
 	{type = "sound", id = "cat-sound",    file = "./assets/sounds/cat-sound.wav"},
+	{type = "sound", id = "taco-eat",    file = "./assets/sounds/taco-eat.wav"},
 
 
 	-- music
-	{type = "music", id = "test-music",    file = "./assets/sounds/wind-3.wav"},
+	{type = "music", id = "level-music",    file = "./assets/sounds/level-music.ogg"},
+	{type = "music", id = "shrek-fight",    file = "./assets/sounds/shrek-fight.ogg"},
+	{type = "music", id = "chudy-fight",    file = "./assets/sounds/chudy-fight.ogg"},
+	{type = "music", id = "cactus-fight",    file = "./assets/sounds/cactus-fight.ogg"},
+	{type = "music", id = "redneck-fight",    file = "./assets/sounds/redneck-fight.ogg"},
 }

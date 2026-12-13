@@ -46,7 +46,7 @@ local function make_catson(kind, x, y)
 				texture_asset_id = catson.texture,
 				width = WIDTH,
 				height = HEIGHT,
-				layer = 3, 
+				layer = 8, 
 				fixed = false,
 				src_rect_x = 0, 
 				src_rect_y = 0,
